@@ -4,1332 +4,1170 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AtuRupyah — Inventory & Forecasting</title>
+<meta name="description" content="Track products, stock and sales, and see when to restock with demand forecasts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0c0c0e;
-    --bg2: #141417;
-    --bg3: #1c1c21;
-    --border: #2a2a32;
-    --border2: #3a3a45;
-    --text: #f0eff5;
-    --text2: #9898a8;
-    --text3: #555563;
-    --accent: #7c6cfc;
-    --accent2: #a699fd;
-    --accent-dim: rgba(124,108,252,0.12);
-    --green: #4ade80;
-    --green-dim: rgba(74,222,128,0.1);
-    --red: #f87171;
-    --red-dim: rgba(248,113,113,0.1);
-    --amber: #fbbf24;
-    --amber-dim: rgba(251,191,36,0.1);
-    --radius: 10px;
-    --radius-lg: 14px;
-    --font: 'Syne', sans-serif;
-    --mono: 'DM Mono', monospace;
+    --bg: #0c0c0e; --bg2: #141417; --bg3: #1c1c21;
+    --border: #2a2a32; --border2: #3a3a45;
+    --text: #f0eff5; --text2: #a3a3b3; --text3: #74748a;
+    --accent: #7c6cfc; --accent2: #a699fd; --accent-dim: rgba(124,108,252,0.12);
+    --green: #4ade80; --green-dim: rgba(74,222,128,0.1);
+    --red: #f87171; --red-dim: rgba(248,113,113,0.1);
+    --amber: #fbbf24; --amber-dim: rgba(251,191,36,0.1);
+    --radius: 10px; --radius-lg: 14px;
+    --font: 'Syne', system-ui, sans-serif; --mono: 'DM Mono', ui-monospace, monospace;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
-  input, textarea, select { font-family: var(--font); font-size: 14px; }
-  button { font-family: var(--font); cursor: pointer; }
+  input, textarea, select, button { font-family: var(--font); font-size: 14px; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  a { color: var(--accent2); }
 
-  /* ── AUTH ── */
-  #auth-screen {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124,108,252,0.15) 0%, transparent 70%), var(--bg);
-  }
-  .auth-card {
-    width: 380px; background: var(--bg2); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); padding: 36px; position: relative;
-  }
-  .auth-logo {
-    font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px;
-    background: linear-gradient(135deg, var(--accent2), #e0d7ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .auth-sub { color: var(--text2); font-size: 13px; margin-bottom: 28px; }
-  .auth-tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--bg3); border-radius: 8px; padding: 3px; }
-  .auth-tab {
-    flex: 1; padding: 7px; border-radius: 6px; border: none; background: transparent;
-    color: var(--text2); font-family: var(--font); font-size: 13px; font-weight: 500; transition: all .2s;
-  }
+  /* auth */
+  #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124,108,252,0.15) 0%, transparent 70%), var(--bg); }
+  .auth-card { width: 100%; max-width: 380px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px; }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(135deg, var(--accent2), #e0d7ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .auth-sub { color: var(--text2); font-size: 13px; margin-bottom: 24px; }
+  .auth-tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--bg3); border-radius: 8px; padding: 3px; }
+  .auth-tab { flex: 1; padding: 7px; border-radius: 6px; border: none; background: transparent; color: var(--text2); font-size: 13px; font-weight: 600; }
   .auth-tab.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
-  .field { margin-bottom: 16px; }
-  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
-  .field input {
-    width: 100%; padding: 10px 12px; background: var(--bg3); border: 1px solid var(--border);
-    border-radius: var(--radius); color: var(--text); font-size: 14px; outline: none; transition: border-color .2s;
-  }
-  .field input:focus { border-color: var(--accent); }
-  .btn-primary {
-    width: 100%; padding: 11px; background: var(--accent); border: none; border-radius: var(--radius);
-    color: #fff; font-family: var(--font); font-size: 14px; font-weight: 600; transition: all .2s; margin-top: 4px;
-  }
-  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
-  .btn-primary:active { transform: translateY(0); }
-  .auth-error { background: var(--red-dim); border: 1px solid rgba(248,113,113,0.3); border-radius: var(--radius); padding: 10px 12px; color: var(--red); font-size: 13px; margin-bottom: 14px; display: none; }
-  .auth-error.show { display: block; }
+  .auth-foot { margin-top: 16px; font-size: 12px; color: var(--text3); text-align: center; }
 
-  /* ── LAYOUT ── */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .field input, .field select, .input { width: 100%; padding: 10px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); outline: none; transition: border-color .2s; }
+  .field input:focus, .field select:focus, .input:focus { border-color: var(--accent); }
+  .field .hint { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  input[type=date] { color-scheme: dark; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 16px; border-radius: var(--radius); border: 1px solid transparent; font-size: 13px; font-weight: 700; transition: background .15s, border-color .15s, color .15s; white-space: nowrap; }
+  .btn svg { width: 14px; height: 14px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent2); }
+  .btn-block { width: 100%; padding: 11px; }
+  .btn-outline { background: transparent; border-color: var(--border); color: var(--text2); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--border2); color: var(--text); }
+  .btn-green { background: var(--green); color: #031a0a; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-link { background: none; border: none; color: var(--accent2); padding: 0; font-weight: 600; font-size: 13px; }
+  .btn-link:hover { text-decoration: underline; }
+  .alert { border-radius: var(--radius); padding: 10px 12px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .alert.show { display: block; }
+  .alert-error { background: var(--red-dim); border: 1px solid rgba(248,113,113,0.3); color: var(--red); }
+  .alert-info { background: var(--bg3); border: 1px solid var(--border); color: var(--text2); }
+
+  /* layout */
   #app { display: none; min-height: 100vh; flex-direction: column; }
-  .topbar {
-    height: 56px; background: var(--bg2); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; padding: 0 24px; gap: 16px; position: sticky; top: 0; z-index: 100;
-  }
-  .topbar-logo { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; background: linear-gradient(135deg, var(--accent2), #e0d7ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .topbar-sep { width: 1px; height: 20px; background: var(--border); }
-  .topbar-title { font-size: 14px; color: var(--text2); flex: 1; }
-
-  /* nav tabs */
-  .topbar-nav { display: flex; gap: 2px; flex: 1; }
-  .nav-tab {
-    display: flex; align-items: center; gap: 6px;
-    padding: 6px 14px; border-radius: 7px; border: none;
-    background: transparent; color: var(--text3);
-    font-family: var(--font); font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: all .15s;
-  }
-  .nav-tab svg { width: 14px; height: 14px; flex-shrink: 0; }
-  .nav-tab:hover { background: var(--bg3); color: var(--text2); }
-  .nav-tab.active { background: var(--accent-dim); color: var(--accent2); }
-
-  /* dashboard */
-  .dash-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 640px) { .dash-row { grid-template-columns: 1fr; } }
-  .dash-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
-  .dash-panel-title { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 14px; }
-  .dash-panel-title svg { color: var(--text3); }
-  .danger-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-  .danger-item:last-child { border-bottom: none; padding-bottom: 0; }
-  .danger-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
-  .danger-name { font-size: 13px; font-weight: 600; flex: 1; }
-  .danger-label { font-size: 11px; color: var(--red); font-weight: 600; background: var(--red-dim); padding: 2px 8px; border-radius: 20px; }
-  .top-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-  .top-item:last-child { border-bottom: none; padding-bottom: 0; }
-  .top-rank { font-size: 11px; font-weight: 700; color: var(--text3); font-family: var(--mono); width: 18px; text-align: center; }
-  .top-name { flex: 1; font-size: 13px; font-weight: 600; }
-  .top-bar-wrap { flex: 1; display: flex; align-items: center; gap: 8px; }
-  .top-bar-bg { flex: 1; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
-  .top-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
-  .top-qty { font-size: 12px; font-family: var(--mono); color: var(--text2); min-width: 30px; text-align: right; }
-  .daily-chart-wrap { overflow-x: auto; padding-bottom: 4px; }
-  .daily-chart-wrap .bar-chart { min-width: max-content; }
-  .dash-empty-panel { text-align: center; padding: 24px; color: var(--text3); font-size: 13px; }
-  .topbar-user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); }
-  .topbar-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-dim); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--accent2); }
-  .btn-ghost { background: transparent; border: 1px solid var(--border); border-radius: 7px; padding: 5px 12px; color: var(--text2); font-size: 13px; transition: all .2s; }
-  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
-  /* end dash */
-  /* ── MAIN ── */
-  .main { padding: 28px 24px; flex: 1; }
+  .topbar { min-height: 56px; background: var(--bg2); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 18px; position: sticky; top: 0; z-index: 100; }
+  .topbar .logo { font-size: 17px; }
+  .nav { display: flex; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 7px; color: var(--text3); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+  .nav a svg { width: 14px; height: 14px; }
+  .nav a:hover { background: var(--bg3); color: var(--text2); }
+  .nav a.active { background: var(--accent-dim); color: var(--accent2); }
+  .nav .count { background: var(--red); color: #fff; font-size: 10px; border-radius: 10px; padding: 0 6px; line-height: 16px; font-family: var(--mono); }
+  .user { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text2); }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-dim); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: var(--accent2); }
+  .main { padding: 28px 24px 48px; flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; }
   .page { display: none; }
   .page.active { display: block; animation: fadein .2s ease; }
   @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-  /* ── PRODUCTS PAGE ── */
-  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
   .page-title { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
-  .page-title span { color: var(--text3); font-size: 14px; font-weight: 400; margin-left: 10px; }
-  .btn-add {
-    display: flex; align-items: center; gap: 7px; padding: 9px 16px;
-    background: var(--accent); border: none; border-radius: var(--radius); color: #fff;
-    font-family: var(--font); font-size: 13px; font-weight: 600; transition: all .2s;
-  }
-  .btn-add:hover { background: var(--accent2); transform: translateY(-1px); }
-  .btn-add svg { width: 14px; height: 14px; }
+  .page-title small { color: var(--text3); font-size: 14px; font-weight: 500; margin-left: 8px; }
+  .page-sub { color: var(--text2); font-size: 13px; margin-top: 2px; }
 
-  /* search/filter bar */
-  .toolbar { display: flex; gap: 10px; margin-bottom: 20px; }
-  .search-wrap { flex: 1; position: relative; }
-  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text3); pointer-events: none; }
-  .search-input { width: 100%; padding: 9px 12px 9px 34px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 14px; outline: none; transition: border-color .2s; }
-  .search-input:focus { border-color: var(--accent); }
-  .filter-select { padding: 9px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text2); font-size: 13px; outline: none; }
+  /* cards & stats */
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+  .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 6px; font-weight: 600; }
+  .stat-val { font-size: 22px; font-weight: 800; font-family: var(--mono); letter-spacing: -0.5px; overflow-wrap: anywhere; line-height: 1.3; }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .up { color: var(--green); } .down { color: var(--red); }
+  .ok { color: var(--green); } .warn { color: var(--amber); } .bad { color: var(--red); }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--text3); }
 
-  /* products grid */
-  .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-  .product-card {
-    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
-    padding: 18px 20px; cursor: pointer; transition: all .2s;
-    display: flex; flex-direction: column; gap: 0;
-  }
-  .product-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,108,252,0.08); }
-  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 8px; }
-  .card-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; flex: 1; min-width: 0; word-break: break-word; }
-  .card-cat { font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 8px; background: var(--accent-dim); color: var(--accent2); border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
-  .card-price { font-size: 20px; font-weight: 800; color: var(--accent2); margin-bottom: 12px; font-family: var(--mono); }
-  .card-price sup { font-size: 12px; vertical-align: super; font-weight: 500; }
-  .card-stats { display: flex; gap: 14px; flex: 1; }
-  .card-stat { flex: 1; }
-  .card-stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; }
-  .card-stat-val { font-size: 15px; font-weight: 600; margin-top: 1px; }
-  .stock-ok { color: var(--green); }
-  .stock-low { color: var(--amber); }
-  .stock-out { color: var(--red); }
-  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .card-actions { display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
-  .product-card:hover .card-actions { opacity: 1; }
-  .icon-btn { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text2); transition: all .15s; }
-  .icon-btn:hover.edit { border-color: var(--accent); color: var(--accent2); background: var(--accent-dim); }
-  .icon-btn:hover.del { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .pill-ok { background: var(--green-dim); color: var(--green); }
+  .pill-soon { background: var(--amber-dim); color: var(--amber); }
+  .pill-now { background: var(--red-dim); color: var(--red); }
+  .pill-out { background: var(--red); color: #fff; }
+  .pill-cat { background: var(--accent-dim); color: var(--accent2); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+
+  /* lists */
+  .row-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .row-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .row-item.clickable { cursor: pointer; border-radius: 6px; }
+  .row-item.clickable:hover .row-name { color: var(--accent2); }
+  .row-name { font-weight: 700; font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-meta { font-size: 12px; color: var(--text3); }
+  .rank { font-size: 11px; font-weight: 700; color: var(--text3); font-family: var(--mono); width: 20px; text-align: center; }
+  .meter { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--accent); border-radius: 3px; }
+  .empty-panel { text-align: center; padding: 22px; color: var(--text3); font-size: 13px; }
+
+  /* toolbar */
+  .toolbar { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .search { flex: 1; min-width: 200px; position: relative; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text3); pointer-events: none; }
+  .search input { width: 100%; padding: 9px 12px 9px 34px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); outline: none; }
+  .search input:focus { border-color: var(--accent); }
+  .select { padding: 9px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text2); font-size: 13px; outline: none; }
+
+  /* products */
+  .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .product-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; cursor: pointer; transition: border-color .2s, transform .2s; display: flex; flex-direction: column; text-align: left; color: inherit; width: 100%; }
+  .product-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .card-name { font-size: 15px; font-weight: 700; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .card-price { font-size: 18px; font-weight: 800; color: var(--accent2); font-family: var(--mono); margin-bottom: 12px; }
+  .card-stats { display: flex; gap: 14px; padding-top: 12px; border-top: 1px solid var(--border); margin-top: auto; align-items: flex-end; }
+  .card-stats > div { flex: 1; }
+  .mini-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .mini-val { font-size: 15px; font-weight: 700; font-family: var(--mono); }
+
+  /* tables */
+  .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--bg3); }
+  th { padding: 11px 16px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); font-weight: 700; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 11px 16px; font-size: 13px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg3); }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  td.wrap { white-space: normal; }
+  .icon-btn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text2); }
+  .icon-btn:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
   .icon-btn svg { width: 13px; height: 13px; }
 
-  /* empty state */
-  .empty { text-align: center; padding: 64px 20px; color: var(--text3); }
-  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.3; }
-  .empty p { font-size: 16px; color: var(--text2); margin-bottom: 6px; font-weight: 600; }
-  .empty small { font-size: 13px; }
+  /* forms */
+  .form-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 14px; }
+  .form-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+  .form-row .field { margin-bottom: 0; }
 
-  /* loader */
+  /* detail */
+  .back { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--text2); font-size: 13px; margin-bottom: 18px; padding: 0; text-decoration: none; }
+  .back:hover { color: var(--text); }
+  .back svg { width: 16px; height: 16px; }
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+  .detail-name { font-size: 28px; font-weight: 800; letter-spacing: -0.8px; overflow-wrap: anywhere; }
+  .detail-meta { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 22px; overflow-x: auto; }
+  .tabs a { padding: 10px 16px; color: var(--text3); font-size: 13px; font-weight: 700; border-bottom: 2px solid transparent; text-decoration: none; white-space: nowrap; }
+  .tabs a:hover { color: var(--text2); }
+  .tabs a.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .tab { display: none; }
+  .tab.active { display: block; animation: fadein .2s; }
+
+  /* advice box */
+  .advice { border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--bg2); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .advice.now, .advice.out { border-color: rgba(248,113,113,0.45); background: linear-gradient(0deg, var(--red-dim), var(--red-dim)), var(--bg2); }
+  .advice.soon { border-color: rgba(251,191,36,0.45); background: linear-gradient(0deg, var(--amber-dim), var(--amber-dim)), var(--bg2); }
+  .advice-text { flex: 1; min-width: 220px; }
+  .advice-title { font-size: 16px; font-weight: 800; }
+  .advice-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  /* charts */
+  .chart { width: 100%; height: 220px; display: block; }
+  .chart text { font-family: var(--mono); font-size: 10px; fill: var(--text3); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text2); flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .chart-tip { position: fixed; pointer-events: none; background: var(--bg3); border: 1px solid var(--border2); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-family: var(--mono); z-index: 3000; display: none; white-space: nowrap; }
+
+  /* modal */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .overlay.show { opacity: 1; pointer-events: all; }
+  .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg); width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; padding: 26px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-size: 18px; font-weight: 800; }
+  .modal-close { width: 30px; height: 30px; border-radius: 6px; border: none; background: var(--bg3); color: var(--text2); font-size: 16px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* misc */
   .loader { text-align: center; padding: 40px; color: var(--text3); }
   .spinner { width: 24px; height: 24px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 12px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ── DETAIL PAGE ── */
-  .back-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--text2); font-size: 13px; font-family: var(--font); margin-bottom: 20px; padding: 0; }
-  .back-btn:hover { color: var(--text); }
-  .back-btn svg { width: 16px; height: 16px; }
-  .detail-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
-  .detail-name { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; }
-  .detail-meta { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
-  .badge { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 20px; }
-  .badge-cat { background: var(--accent-dim); color: var(--accent2); border: 1px solid rgba(124,108,252,0.3); }
-  .badge-price { background: transparent; color: var(--text2); border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
-  .detail-actions { display: flex; gap: 8px; }
-  .btn-edit { padding: 8px 16px; background: transparent; border: 1px solid var(--accent); border-radius: var(--radius); color: var(--accent2); font-size: 13px; font-weight: 600; font-family: var(--font); transition: all .2s; }
-  .btn-edit:hover { background: var(--accent-dim); }
-  .btn-del { padding: 8px 16px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text2); font-size: 13px; font-weight: 600; font-family: var(--font); transition: all .2s; }
-  .btn-del:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
-
-  /* tabs */
-  .detail-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
-  .dtab { padding: 10px 16px; background: none; border: none; color: var(--text3); font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; margin-bottom: -1px; }
-  .dtab:hover { color: var(--text2); }
-  .dtab.active { color: var(--accent2); border-bottom-color: var(--accent); }
-  .dtab-content { display: none; }
-  .dtab-content.active { display: block; animation: fadein .2s; }
-
-  /* stat row */
-  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
-  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
-  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 6px; }
-  .stat-val { font-size: 24px; font-weight: 800; font-family: var(--mono); letter-spacing: -1px; }
-  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
-
-  /* table */
-  .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-  .data-table { width: 100%; border-collapse: collapse; }
-  .data-table thead { background: var(--bg3); }
-  .data-table th { padding: 11px 16px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); font-weight: 600; border-bottom: 1px solid var(--border); }
-  .data-table td { padding: 11px 16px; font-size: 13px; border-bottom: 1px solid var(--border); }
-  .data-table tr:last-child td { border-bottom: none; }
-  .data-table tr:hover td { background: var(--bg3); }
-  .mono { font-family: var(--mono); }
-  .tag-ok { color: var(--green); }
-  .tag-warn { color: var(--amber); }
-  .tag-bad { color: var(--red); }
-
-  /* record sale form */
-  .sale-form { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; }
-  .sale-form-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
-  .form-row .field { margin-bottom: 0; }
-  .btn-sm { padding: 9px 16px; border: none; border-radius: var(--radius); font-family: var(--font); font-size: 13px; font-weight: 600; transition: all .2s; }
-  .btn-sm.green { background: var(--green); color: #031a0a; }
-  .btn-sm.green:hover { opacity: 0.85; }
-
-  /* forecast chart */
-  .chart-container { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
-  .chart-title { font-size: 13px; font-weight: 700; margin-bottom: 16px; color: var(--text2); }
-  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 160px; }
-  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-  .bar { width: 100%; border-radius: 4px 4px 0 0; transition: opacity .15s; min-height: 4px; }
-  .bar:hover { opacity: 0.8; }
-  .bar-label { font-size: 9px; color: var(--text3); font-family: var(--mono); white-space: nowrap; }
-  .bar-val { font-size: 9px; color: var(--text2); font-family: var(--mono); }
-
-  /* inventory edit */
-  .inv-form { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
-  .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-  .inv-actions { display: flex; gap: 8px; }
-
-  /* ── MODAL ── */
-  .overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
-    z-index: 1000; display: flex; align-items: center; justify-content: center;
-    opacity: 0; pointer-events: none; transition: opacity .2s;
-  }
-  .overlay.show { opacity: 1; pointer-events: all; }
-  .modal {
-    background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg);
-    width: 440px; max-height: 90vh; overflow-y: auto; padding: 28px;
-    transform: translateY(16px) scale(0.97); transition: transform .25s;
-  }
-  .overlay.show .modal { transform: none; }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
-  .modal-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
-  .modal-close { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: none; background: var(--bg3); color: var(--text2); cursor: pointer; }
-  .modal-close:hover { color: var(--text); }
-  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
-  .btn-cancel { padding: 9px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text2); font-size: 13px; font-weight: 600; font-family: var(--font); }
-  .btn-save { padding: 9px 18px; border: none; border-radius: var(--radius); background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; font-family: var(--font); }
-  .btn-save:hover { background: var(--accent2); }
-  .confirm-msg { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 4px; }
-  .confirm-name { color: var(--text); font-weight: 700; }
-  .btn-danger { padding: 9px 18px; border: none; border-radius: var(--radius); background: var(--red); color: #fff; font-size: 13px; font-weight: 600; font-family: var(--font); }
-  .btn-danger:hover { opacity: 0.85; }
-
-  /* ── TOAST ── */
-  .toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
-  .toast {
-    padding: 12px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 500;
-    display: flex; align-items: center; gap: 8px; min-width: 240px;
-    animation: slideup .3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-  }
+  .empty { text-align: center; padding: 56px 20px; color: var(--text3); }
+  .empty .icon { font-size: 40px; margin-bottom: 10px; opacity: .4; }
+  .empty p { font-size: 16px; color: var(--text2); margin-bottom: 6px; font-weight: 700; }
+  .empty small { font-size: 13px; display: block; margin-bottom: 16px; }
+  .toast-wrap { position: fixed; bottom: 24px; right: 24px; left: auto; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+  .toast { padding: 12px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; min-width: 240px; max-width: 380px; animation: slideup .3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
   .toast.success { background: #0d2618; border: 1px solid rgba(74,222,128,0.4); color: var(--green); }
   .toast.error { background: #2a0f0f; border: 1px solid rgba(248,113,113,0.4); color: var(--red); }
   .toast.info { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); }
+  .toast button { margin-left: auto; }
   @keyframes slideup { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-  /* ── RESTOCK BADGE ── */
-  .restock-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: var(--amber-dim); border: 1px solid rgba(251,191,36,0.3); border-radius: 20px; font-size: 11px; font-weight: 600; color: var(--amber); }
-
-  @media (max-width: 600px) {
+  @media (max-width: 860px) {
+    .grid-2, .grid-3-1 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .topbar { flex-wrap: wrap; padding: 10px 14px 0; gap: 8px; }
+    .topbar .logo { flex: 1; }
+    .nav { order: 3; flex-basis: 100%; padding-bottom: 6px; }
+    .user .uname { display: none; }
+    .nav a { padding: 7px 10px; }
+    .nav a svg { display: none; }
+    .main { padding: 20px 14px 40px; }
+    .page-title { font-size: 21px; }
+    .detail-name { font-size: 23px; }
+    .stat-row { grid-template-columns: 1fr 1fr; }
+    .stat-val { font-size: 18px; }
+    .toast-wrap { left: 14px; right: 14px; bottom: 14px; }
+    .toast { max-width: none; }
     .products-grid { grid-template-columns: 1fr; }
-    .form-row { grid-template-columns: 1fr; }
-    .detail-header { flex-direction: column; gap: 12px; }
-    .modal { width: calc(100vw - 32px); margin: 16px; }
   }
 </style>
 </head>
 <body>
-
-<!-- ── AUTH SCREEN ── -->
+<!-- AUTH -->
 <div id="auth-screen">
   <div class="auth-card">
-    <div class="auth-logo">AtuRupyah</div>
-    <div class="auth-sub">Inventory Management & Demand Forecasting</div>
-    <div style="font-size:11px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:7px 10px;margin-bottom:14px;line-height:1.5">
-      ⏱ Hosted on Render free tier — first sign-in may take up to 30s while the server wakes up.
+    <div class="logo">AtuRupyah</div>
+    <div class="auth-sub">Inventory management &amp; demand forecasting</div>
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab active" id="tab-login" onclick="showAuthTab('login')">Sign in</button>
+      <button class="auth-tab" id="tab-register" onclick="showAuthTab('register')">Create account</button>
     </div>
-    <div class="auth-tabs">
-      <button class="auth-tab active" onclick="showAuthTab('login')">Sign In</button>
-      <button class="auth-tab" onclick="showAuthTab('register')">Register</button>
-    </div>
-    <div id="auth-error" class="auth-error"></div>
-    <!-- login form -->
-    <div id="login-form">
-      <div class="field"><label>Email</label><input id="l-email" type="email" placeholder="you@example.com" autocomplete="email"></div>
-      <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
-      <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
-    </div>
-    <!-- register form -->
-    <div id="register-form" style="display:none">
-      <div class="field"><label>Username</label><input id="r-user" type="text" placeholder="your_username" autocomplete="username"></div>
-      <div class="field"><label>Email</label><input id="r-email" type="email" placeholder="you@example.com" autocomplete="email"></div>
-      <div class="field"><label>Password</label><input id="r-pass" type="password" placeholder="••••••••" autocomplete="new-password"></div>
-      <button class="btn-primary" id="register-btn" onclick="doRegister()">Create Account</button>
-    </div>
+    <div id="auth-error" class="alert alert-error" role="alert"></div>
+    <div id="auth-status" class="alert alert-info"></div>
+    <form id="login-form" onsubmit="event.preventDefault();doLogin()">
+      <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+      <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-block" id="login-btn" type="submit">Sign in</button>
+    </form>
+    <form id="register-form" style="display:none" onsubmit="event.preventDefault();doRegister()">
+      <div class="field"><label for="r-user">Username</label><input id="r-user" type="text" placeholder="toko_saya" autocomplete="username" required maxlength="80"></div>
+      <div class="field"><label for="r-email">Email</label><input id="r-email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+      <div class="field"><label for="r-pass">Password</label><input id="r-pass" type="password" placeholder="At least 6 characters" autocomplete="new-password" required minlength="6"></div>
+      <button class="btn btn-primary btn-block" id="register-btn" type="submit">Create account</button>
+    </form>
+    <div class="auth-foot"><a href="/wiki">API documentation</a></div>
   </div>
 </div>
 
-<!-- ── APP ── -->
+<!-- APP -->
 <div id="app">
-  <!-- Topbar -->
-  <div class="topbar">
-    <div class="topbar-logo">AtuRupyah</div>
-    <div class="topbar-sep"></div>
-    <nav class="topbar-nav">
-      <button class="nav-tab active" id="nav-dashboard" onclick="switchNav('dashboard')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        Dashboard
-      </button>
-      <button class="nav-tab" id="nav-products" onclick="switchNav('products')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-        Products
-      </button>
+  <header class="topbar">
+    <div class="logo">AtuRupyah</div>
+    <nav class="nav" aria-label="Main">
+      <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</a>
+      <a href="#/products" data-nav="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>Products</a>
+      <a href="#/sales" data-nav="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Sales</a>
+      <a href="#/restock" data-nav="restock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Restock <span class="count" id="restock-count" style="display:none"></span></a>
     </nav>
-    <div class="topbar-user">
-      <div class="topbar-avatar" id="user-avatar">U</div>
-      <span id="user-name" style="font-size:13px"></span>
-      <button class="btn-ghost" onclick="doLogout()">Sign out</button>
+    <div class="user">
+      <div class="avatar" id="user-avatar">?</div>
+      <span class="uname" id="user-name"></span>
+      <button class="btn btn-outline" style="padding:5px 12px" onclick="doLogout()">Log out</button>
     </div>
-  </div>
+  </header>
 
-  <!-- Pages -->
-  <div class="main">
-
+  <main class="main">
     <!-- DASHBOARD -->
-    <div class="page active" id="page-dashboard">
+    <section class="page" id="page-dashboard">
       <div class="page-header">
-        <div class="page-title">Overview</div>
-        <button class="btn-ghost" onclick="loadDashboard()" style="display:flex;align-items:center;gap:6px">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
-          Refresh
-        </button>
+        <div><div class="page-title">Dashboard</div><div class="page-sub">How your shop is doing over the last 30 days</div></div>
+        <button class="btn btn-primary" onclick="openQuickSale()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Record sale</button>
       </div>
       <div id="dash-loader" class="loader"><div class="spinner"></div>Loading dashboard…</div>
+      <div id="dash-empty" class="empty" style="display:none"></div>
       <div id="dash-content" style="display:none">
-        <!-- KPI row -->
-        <div class="stat-row" id="dash-kpis" style="margin-bottom:20px"></div>
-        <!-- danger + top products row -->
-        <div class="dash-row">
-          <!-- Danger products -->
-          <div class="dash-panel" id="dash-danger-panel">
-            <div class="dash-panel-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              Needs Attention
-            </div>
-            <div id="dash-danger-list"></div>
+        <div class="stat-row" id="dash-kpis"></div>
+        <div class="grid-3-1" style="margin-bottom:14px">
+          <div class="panel">
+            <div class="panel-title"><span>Units sold per day</span><span class="legend" id="dash-chart-legend"></span></div>
+            <div id="dash-daily-chart"></div>
           </div>
-          <!-- Top products -->
-          <div class="dash-panel" id="dash-top-panel">
-            <div class="dash-panel-title">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-              Top Products by Sales
-            </div>
-            <div id="dash-top-list"></div>
+          <div class="panel">
+            <div class="panel-title"><span>Needs restocking</span><a class="btn-link" href="#/restock">See all</a></div>
+            <div id="dash-restock"></div>
           </div>
         </div>
-        <!-- Daily sales chart -->
-        <div class="dash-panel" style="margin-top:16px">
-          <div class="dash-panel-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            Daily Sales Volume
-          </div>
-          <div class="daily-chart-wrap">
-            <div class="bar-chart" id="dash-daily-chart" style="height:180px;gap:3px"></div>
-          </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-title">Best sellers (all time)</div><div id="dash-top"></div></div>
+          <div class="panel"><div class="panel-title"><span>Latest sales</span><a class="btn-link" href="#/sales">See all</a></div><div id="dash-latest"></div></div>
         </div>
       </div>
-      <div class="empty" id="dash-empty" style="display:none">
-        <div class="empty-icon">📊</div>
-        <p>No sales data yet</p>
-        <small>Record some sales to see your dashboard</small>
-      </div>
-    </div>
+    </section>
 
-    <!-- PRODUCTS LIST -->
-    <div class="page" id="page-products">
+    <!-- PRODUCTS -->
+    <section class="page" id="page-products">
       <div class="page-header">
-        <div class="page-title">Products <span id="product-count"></span></div>
-        <button class="btn-add" onclick="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-          Add Product
-        </button>
+        <div class="page-title">Products <small id="product-count"></small></div>
+        <button class="btn btn-primary" onclick="openProductModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Add product</button>
       </div>
       <div class="toolbar">
-        <div class="search-wrap">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input class="search-input" id="search-input" type="text" placeholder="Search products…" oninput="filterProducts()">
-        </div>
-        <select class="filter-select" id="cat-filter" onchange="filterProducts()">
-          <option value="">All categories</option>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="search-input" placeholder="Search products…" oninput="renderProducts()" aria-label="Search products"></div>
+        <select class="select" id="cat-filter" onchange="renderProducts()" aria-label="Category"></select>
+        <select class="select" id="stock-filter" onchange="renderProducts()" aria-label="Stock status">
+          <option value="">Any stock</option><option value="low">Low or out of stock</option><option value="ok">In stock</option>
+        </select>
+        <select class="select" id="sort-select" onchange="renderProducts()" aria-label="Sort">
+          <option value="new">Newest first</option><option value="name">Name A–Z</option><option value="stock">Lowest stock first</option><option value="price">Highest price first</option>
         </select>
       </div>
       <div id="products-loader" class="loader"><div class="spinner"></div>Loading products…</div>
+      <div id="products-empty" class="empty" style="display:none"></div>
       <div class="products-grid" id="products-grid"></div>
-      <div class="empty" id="products-empty" style="display:none">
-        <div class="empty-icon">📦</div>
-        <p>No products yet</p>
-        <small>Add your first product to get started</small>
+    </section>
+
+    <!-- SALES -->
+    <section class="page" id="page-sales">
+      <div class="page-header">
+        <div><div class="page-title">Sales</div><div class="page-sub">Every sale you've recorded, newest first</div></div>
       </div>
-    </div>
+      <form class="form-panel" onsubmit="event.preventDefault();submitSale('qs')">
+        <div class="form-title">Record a sale</div>
+        <div class="form-row">
+          <div class="field" style="grid-column: span 2"><label for="qs-product">Product</label><select id="qs-product" required></select></div>
+          <div class="field"><label for="qs-qty">Quantity</label><input id="qs-qty" type="number" min="1" step="1" placeholder="1" required></div>
+          <div class="field"><label for="qs-date">Date</label><input id="qs-date" type="date" required></div>
+          <button class="btn btn-green" type="submit" id="qs-btn">Record sale</button>
+        </div>
+      </form>
+      <div class="toolbar">
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="sales-search" placeholder="Filter by product…" oninput="renderSalesPage()" aria-label="Filter sales"></div>
+        <select class="select" id="sales-range" onchange="renderSalesPage()" aria-label="Period">
+          <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option>
+        </select>
+      </div>
+      <div class="stat-row" id="sales-stats"></div>
+      <div id="sales-loader" class="loader"><div class="spinner"></div>Loading sales…</div>
+      <div id="sales-empty" class="empty" style="display:none"></div>
+      <div class="table-wrap" id="sales-table-wrap" style="display:none">
+        <table><thead><tr><th>Date</th><th>Product</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th><th></th></tr></thead><tbody id="sales-tbody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- RESTOCK -->
+    <section class="page" id="page-restock">
+      <div class="page-header">
+        <div><div class="page-title">Restock planner</div><div class="page-sub">Based on each product's forecast demand and your supplier's delivery time</div></div>
+        <div class="field" style="margin:0;min-width:180px"><label for="lead-time">Supplier delivery time</label>
+          <select id="lead-time" class="input" onchange="setLeadTime(this.value)">
+            <option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option>
+          </select></div>
+      </div>
+      <div id="restock-loader" class="loader"><div class="spinner"></div>Working out what to order…</div>
+      <div id="restock-empty" class="empty" style="display:none"></div>
+      <div id="restock-content" style="display:none">
+        <div class="stat-row" id="restock-stats"></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Product</th><th>Status</th><th class="num">In stock</th><th class="num">Sells / day</th><th class="num">Runs out</th><th class="num">Order</th><th></th></tr></thead><tbody id="restock-tbody"></tbody></table>
+        </div>
+        <p class="muted" style="font-size:12px;margin-top:10px">"Order" covers the delivery time plus one more week of sales, with a safety buffer for busy days. Products without enough sales history only use their reorder level.</p>
+      </div>
+    </section>
 
     <!-- PRODUCT DETAIL -->
-    <div class="page" id="page-detail">
-      <button class="back-btn" onclick="goBack()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-        Back to Products
-      </button>
-      <div class="detail-header">
+    <section class="page" id="page-detail">
+      <a class="back" href="#/products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>All products</a>
+      <div class="detail-head">
         <div>
-          <div class="detail-name" id="d-name">—</div>
-          <div class="detail-meta">
-            <span class="badge badge-cat" id="d-cat">—</span>
-            <span class="badge badge-price mono" id="d-price">—</span>
-          </div>
+          <div class="detail-name" id="d-name"></div>
+          <div class="detail-meta"><span class="pill pill-cat" id="d-cat"></span><span class="mono muted" id="d-price"></span><span id="d-status"></span></div>
         </div>
-        <div class="detail-actions">
-          <button class="btn-edit" onclick="openEditModal()">Edit</button>
-          <button class="btn-del" onclick="openDeleteModal()">Delete</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" onclick="openProductModal(currentProduct)">Edit</button>
+          <button class="btn btn-outline" onclick="openDeleteModal()">Delete</button>
+        </div>
+      </div>
+      <nav class="tabs" id="detail-tabs">
+        <a data-tab="forecast">Forecast</a><a data-tab="stock">Stock</a><a data-tab="sales">Sales</a>
+      </nav>
+
+      <div class="tab" id="tab-forecast">
+        <div id="fc-loader" class="loader"><div class="spinner"></div>Forecasting…</div>
+        <div id="fc-content" style="display:none">
+          <div class="advice" id="fc-advice"></div>
+          <div class="stat-row" id="fc-stats"></div>
+          <div class="panel" style="margin-bottom:14px">
+            <div class="panel-title"><span>Last 30 days and next <span id="fc-horizon-label">14</span> days</span>
+              <span class="legend"><span><i style="background:var(--border2)"></i>Sold</span><span><i style="background:var(--accent)"></i>Forecast</span><span><i style="background:rgba(124,108,252,.25)"></i>Likely range</span></span></div>
+            <div id="fc-chart"></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Expected units</th><th class="num">Likely range</th></tr></thead><tbody id="fc-tbody"></tbody></table></div>
+          <p class="muted" style="font-size:12px;margin-top:10px" id="fc-method"></p>
         </div>
       </div>
 
-      <div class="detail-tabs">
-        <button class="dtab active" onclick="switchTab('inventory')">Inventory</button>
-        <button class="dtab" onclick="switchTab('sales')">Sales</button>
-        <button class="dtab" onclick="switchTab('forecast')">Forecast</button>
-      </div>
-
-      <!-- Inventory Tab -->
-      <div class="dtab-content active" id="tab-inventory">
-        <div id="inv-loader" class="loader"><div class="spinner"></div></div>
-        <div id="inv-content" style="display:none">
-          <div class="stat-row" id="inv-stats"></div>
-          <div class="inv-form">
-            <div class="inv-form-title">Update Inventory</div>
-            <div class="inv-grid">
-              <div class="field"><label>Quantity</label><input id="inv-qty" type="number" min="0" placeholder="0"></div>
-              <div class="field"><label>Reorder Level</label><input id="inv-reorder" type="number" min="0" placeholder="0"></div>
+      <div class="tab" id="tab-stock">
+        <div class="stat-row" id="inv-stats"></div>
+        <div class="grid-2">
+          <form class="form-panel" onsubmit="event.preventDefault();restock()">
+            <div class="form-title">Receive new stock</div>
+            <div class="form-row">
+              <div class="field"><label for="rs-qty">Units received</label><input id="rs-qty" type="number" min="1" step="1" placeholder="e.g. 24" required></div>
+              <button class="btn btn-green" type="submit">Add to stock</button>
             </div>
-            <div class="inv-actions">
-              <button class="btn-sm green" onclick="updateInventory('put')">Set Stock</button>
-              <button class="btn-sm" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2)" onclick="updateInventory('patch')">+ Restock (add qty)</button>
+          </form>
+          <form class="form-panel" onsubmit="event.preventDefault();setInventory()">
+            <div class="form-title">Correct stock count</div>
+            <div class="form-row">
+              <div class="field"><label for="inv-qty">Units on hand</label><input id="inv-qty" type="number" min="0" step="1" required></div>
+              <div class="field"><label for="inv-reorder">Reorder level</label><input id="inv-reorder" type="number" min="0" step="1" required></div>
+              <button class="btn btn-primary" type="submit">Save</button>
             </div>
-          </div>
-        </div>
-        <div class="empty" id="inv-empty" style="display:none">
-          <p>No inventory record</p><small>Set stock levels below</small>
-          <div style="margin-top:20px" class="inv-form">
-            <div class="inv-form-title">Initialize Inventory</div>
-            <div class="inv-grid">
-              <div class="field"><label>Quantity</label><input id="inv-qty2" type="number" min="0" placeholder="0"></div>
-              <div class="field"><label>Reorder Level</label><input id="inv-reorder2" type="number" min="0" placeholder="0"></div>
-            </div>
-            <button class="btn-sm green" onclick="initInventory()">Save Inventory</button>
-          </div>
+            <div class="hint muted" style="font-size:12px;margin-top:8px">Reorder level is the minimum you always want on the shelf.</div>
+          </form>
         </div>
       </div>
 
-      <!-- Sales Tab -->
-      <div class="dtab-content" id="tab-sales">
-        <div class="sale-form">
-          <div class="sale-form-title">Record a Sale</div>
-          <div class="form-row" style="grid-template-columns:1fr auto">
-            <div class="field"><label>Qty Sold</label><input id="s-qty" type="number" min="1" placeholder="1"></div>
-            <button class="btn-sm green" style="align-self:flex-end" onclick="recordSale()">Record</button>
+      <div class="tab" id="tab-sales">
+        <form class="form-panel" onsubmit="event.preventDefault();submitSale('ps')">
+          <div class="form-title">Record a sale</div>
+          <div class="form-row">
+            <div class="field"><label for="ps-qty">Quantity</label><input id="ps-qty" type="number" min="1" step="1" placeholder="1" required></div>
+            <div class="field"><label for="ps-date">Date</label><input id="ps-date" type="date" required></div>
+            <button class="btn btn-green" type="submit" id="ps-btn">Record sale</button>
           </div>
-          <div style="font-size:11px;color:var(--text3);margin-top:4px">Sale date and price are recorded automatically using today's date and the product's current price.</div>
-        </div>
-        <div id="sales-loader" class="loader"><div class="spinner"></div></div>
-        <div id="sales-content" style="display:none">
-          <div class="stat-row" id="sales-stats"></div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>#</th><th>Date</th><th>Qty Sold</th><th>Price at Sale</th><th>Revenue</th></tr></thead>
-              <tbody id="sales-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="empty" id="sales-empty" style="display:none"><p>No sales recorded</p><small>Record your first sale above</small></div>
+        </form>
+        <div class="stat-row" id="ps-stats"></div>
+        <div id="ps-empty" class="empty" style="display:none"><div class="icon">🧾</div><p>No sales yet</p><small>Record this product's first sale above.</small></div>
+        <div class="table-wrap" id="ps-table-wrap"><table><thead><tr><th>Date</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th><th></th></tr></thead><tbody id="ps-tbody"></tbody></table></div>
       </div>
+    </section>
+  </main>
+</div>
 
-      <!-- Forecast Tab -->
-      <div class="dtab-content" id="tab-forecast">
-        <div id="forecast-loader" class="loader"><div class="spinner"></div></div>
-        <div id="forecast-content" style="display:none">
-          <div class="stat-row" id="forecast-stats"></div>
-          <div class="chart-container">
-            <div class="chart-title">Predicted Demand (Moving Average)</div>
-            <div class="bar-chart" id="forecast-chart"></div>
-          </div>
-          <div style="margin-top:16px">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Date</th><th>Predicted Qty</th><th>Confidence</th></tr></thead>
-                <tbody id="forecast-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-        <div class="empty" id="forecast-empty" style="display:none"><p>No forecast available</p><small id="forecast-empty-msg">Record at least 7 sales to generate a moving average forecast</small></div>
-      </div>
+<!-- PRODUCT MODAL -->
+<div class="overlay" id="product-modal" onclick="if(event.target===this)closeModal('product-modal')">
+  <form class="modal" onsubmit="event.preventDefault();saveProduct()" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-head"><div class="modal-title" id="pm-title">Add product</div><button type="button" class="modal-close" onclick="closeModal('product-modal')" aria-label="Close">✕</button></div>
+    <div class="field"><label for="m-name">Name</label><input id="m-name" required maxlength="80" placeholder="e.g. Kopi Bubuk 200g"></div>
+    <div class="field"><label for="m-cat">Category</label><input id="m-cat" required maxlength="80" list="cat-list" placeholder="e.g. Minuman"><datalist id="cat-list"></datalist></div>
+    <div class="field"><label for="m-price">Price (Rp)</label><input id="m-price" type="number" min="0" step="any" required placeholder="15000"></div>
+    <div class="two-col" id="m-stock-fields">
+      <div class="field"><label for="m-qty">Starting stock</label><input id="m-qty" type="number" min="0" step="1" value="0"></div>
+      <div class="field"><label for="m-reorder">Reorder level</label><input id="m-reorder" type="number" min="0" step="1" value="0"></div>
     </div>
+    <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="closeModal('product-modal')">Cancel</button><button class="btn btn-primary" id="pm-save" type="submit">Add product</button></div>
+  </form>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="overlay" id="delete-modal" onclick="if(event.target===this)closeModal('delete-modal')">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><div class="modal-title">Delete product?</div><button class="modal-close" onclick="closeModal('delete-modal')" aria-label="Close">✕</button></div>
+    <p style="color:var(--text2)"><b id="del-name" style="color:var(--text)"></b> and all of its sales history and forecasts will be deleted. This can't be undone.</p>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('delete-modal')">Cancel</button><button class="btn btn-danger" id="del-btn" onclick="confirmDelete()">Delete</button></div>
   </div>
 </div>
 
-<!-- ── MODALS ── -->
-<!-- Add/Edit Product -->
-<div class="overlay" id="product-modal">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="modal-title">Add Product</div>
-      <button class="modal-close" onclick="closeModal('product-modal')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
+<!-- QUICK SALE MODAL -->
+<div class="overlay" id="sale-modal" onclick="if(event.target===this)closeModal('sale-modal')">
+  <form class="modal" onsubmit="event.preventDefault();submitSale('qm')" role="dialog" aria-modal="true">
+    <div class="modal-head"><div class="modal-title">Record a sale</div><button type="button" class="modal-close" onclick="closeModal('sale-modal')" aria-label="Close">✕</button></div>
+    <div class="field"><label for="qm-product">Product</label><select id="qm-product" required></select></div>
+    <div class="two-col">
+      <div class="field"><label for="qm-qty">Quantity</label><input id="qm-qty" type="number" min="1" step="1" placeholder="1" required></div>
+      <div class="field"><label for="qm-date">Date</label><input id="qm-date" type="date" required></div>
     </div>
-    <div class="field"><label>Product Name</label><input id="m-name" type="text" placeholder="e.g. Premium Coffee Beans"></div>
-    <div class="field"><label>Category</label><input id="m-cat" type="text" placeholder="e.g. Beverages"></div>
-    <div class="field"><label>Price (IDR)</label><input id="m-price" type="number" step="0.01" min="0" placeholder="0.00"></div>
-    <div id="m-stock-fields">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <div class="field"><label>Initial Stock</label><input id="m-qty" type="number" min="0" placeholder="0"></div>
-        <div class="field"><label>Reorder Level</label><input id="m-reorder" type="number" min="0" placeholder="0"></div>
-      </div>
-      <div style="font-size:11px;color:var(--text3);margin-top:-8px;margin-bottom:8px">Stock levels required when creating a new product.</div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-cancel" onclick="closeModal('product-modal')">Cancel</button>
-      <button class="btn-save" id="modal-save-btn" onclick="saveProduct()">Add Product</button>
-    </div>
-  </div>
+    <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="closeModal('sale-modal')">Cancel</button><button class="btn btn-green" id="qm-btn" type="submit">Record sale</button></div>
+  </form>
 </div>
 
-<!-- Delete Confirm -->
-<div class="overlay" id="delete-modal">
-  <div class="modal" style="max-width:380px">
-    <div class="modal-header">
-      <div class="modal-title">Delete Product</div>
-      <button class="modal-close" onclick="closeModal('delete-modal')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <p class="confirm-msg">Are you sure you want to delete <span class="confirm-name" id="delete-name"></span>? This will remove all associated inventory, sales, and forecast data.</p>
-    <div class="modal-footer">
-      <button class="btn-cancel" onclick="closeModal('delete-modal')">Cancel</button>
-      <button class="btn-danger" onclick="confirmDelete()">Delete Product</button>
-    </div>
-  </div>
-</div>
-
-<!-- Toast Container -->
-<div class="toast-wrap" id="toast-wrap"></div>
-
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+<div class="chart-tip" id="chart-tip"></div>
 <script>
-const API = 'https://aturupyah.onrender.com/api';
-let token = localStorage.getItem('ar_token') || '';
-let username = localStorage.getItem('ar_user') || '';
-let allProducts = [];
+// Same-origin API: the Flask app serves both this page and /api.
+// To point the page at another server, set localStorage 'ar_api' (e.g. https://example.com/api).
+const API = localStorage.getItem('ar_api') || (location.protocol === 'file:' ? 'http://localhost:5000/api' : '/api');
+
+const state = {
+  token: localStorage.getItem('ar_token') || '',
+  username: localStorage.getItem('ar_user') || '',
+  products: [],
+  productsLoaded: false,
+  sales: [],
+  current: null,
+  leadTime: parseInt(localStorage.getItem('ar_lead_time') || '7', 10),
+  status: {},  // product id -> forecast-based status from /forecasts/restock
+};
 let currentProduct = null;
-let editMode = false;
-let inventoryExists = false;
+let editingProduct = null;
 
-// ── UTILS ──────────────────────────────────────────────────
-function authHeaders() {
-  return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
-}
+// ── utils ────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const fmtIDR = v => 'Rp ' + Math.round(Number(v) || 0).toLocaleString('id-ID');
+const fmtNum = (v, d = 0) => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const parseDay = d => new Date(String(d).slice(0, 10) + 'T00:00:00');
+const fmtDate = d => d ? parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const fmtShort = d => parseDay(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtWeekday = d => parseDay(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function todayISO() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function daysAgoISO(n) { const d = parseDay(todayISO()); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
 
-async function apiFetch(path, opts = {}) {
-  opts.headers = { ...authHeaders(), ...(opts.headers || {}) };
-  // Flask strict_slashes rules:
-  //   /api/products/          → needs trailing slash (root collection, POST/GET)
-  //   /api/products/5         → no slash (ID route)
-  //   /api/forecasts/dashboard → no slash (named sub-route, not a collection root)
-  // Rule: add slash only when path ends with a plain word AND is a direct child of the blueprint root
-  // i.e. exactly one segment after the blueprint prefix, no further slash in that segment.
-  const segments = path.replace(/^\//, '').split('/');
-  const lastSeg = segments[segments.length - 1];
-  const isCollectionRoot = segments.length === 1 && !/\d/.test(lastSeg);
-  const url = API + path + (isCollectionRoot ? '/' : '');
-  const res = await fetch(url, opts);
-  if (res.status === 401) { doLogout(); throw new Error('Unauthorized'); }
-  return res;
-}
-
-function toast(msg, type = 'info') {
-  const wrap = document.getElementById('toast-wrap');
+function toast(msg, type = 'info', action) {
   const el = document.createElement('div');
   el.className = 'toast ' + type;
-  const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
-  el.innerHTML = `<span style="font-size:15px">${icon}</span>${msg}`;
-  wrap.appendChild(el);
-  setTimeout(() => el.remove(), 3500);
-}
-
-function formatIDR(val) {
-  return 'Rp ' + parseFloat(val).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-}
-
-function formatDate(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function stockClass(qty, reorder) {
-  if (qty === 0) return 'stock-out';
-  if (qty <= reorder) return 'stock-low';
-  return 'stock-ok';
-}
-
-function stockLabel(qty, reorder) {
-  if (qty === 0) return '⚠ Out of Stock';
-  if (qty <= reorder) return '⚡ Low Stock';
-  return 'In Stock';
-}
-
-// ── AUTH ───────────────────────────────────────────────────
-function showAuthTab(tab) {
-  document.querySelectorAll('.auth-tab').forEach((t, i) => t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register')));
-  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
-  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
-  document.getElementById('auth-error').classList.remove('show');
-}
-
-function showAuthError(msg) {
-  const el = document.getElementById('auth-error');
-  el.textContent = msg;
-  el.classList.add('show');
-}
-
-// Render free tier spins down after inactivity — first request can take 30-60s.
-// This wrapper shows a waking-up message and retries once on network failure.
-async function fetchWithWakeup(url, opts = {}, btnId, statusId) {
-  const btn = document.getElementById(btnId);
-  const statusEl = document.getElementById(statusId);
-  const origText = btn ? btn.textContent : '';
-
-  function setStatus(msg) {
-    if (statusEl) { statusEl.textContent = msg; statusEl.classList.add('show'); }
-    if (btn) btn.textContent = msg;
-    if (btn) btn.disabled = true;
+  el.innerHTML = `<span>${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span><span>${esc(msg)}</span>`;
+  if (action) {
+    const b = document.createElement('button');
+    b.className = 'btn-link'; b.textContent = action.label;
+    b.onclick = () => { el.remove(); action.run(); };
+    el.appendChild(b);
   }
-  function clearStatus() {
-    if (statusEl) statusEl.classList.remove('show');
-    if (btn) { btn.textContent = origText; btn.disabled = false; }
-  }
+  $('toast-wrap').appendChild(el);
+  setTimeout(() => el.remove(), action ? 6000 : 3500);
+}
 
-  // attempt with a 60s timeout — Render cold starts can take up to 50s
-  async function attempt(timeoutMs) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...opts, signal: controller.signal });
-      clearTimeout(timer);
-      return res;
-    } catch (e) {
-      clearTimeout(timer);
-      throw e;
-    }
-  }
-
-  setStatus('Connecting…');
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (state.token) headers.Authorization = 'Bearer ' + state.token;
+  let res;
   try {
-    return await attempt(15000);
-  } catch (e1) {
-    // First attempt failed (cold start or slow). Show wake-up message and retry.
-    setStatus('Waking up server… (this can take ~30s on first use)');
-    await new Promise(r => setTimeout(r, 2000)); // brief pause before retry
-    try {
-      const res = await attempt(55000);
-      clearStatus();
-      return res;
-    } catch (e2) {
-      clearStatus();
-      const msg = e2.name === 'AbortError'
-        ? 'Server is taking too long to respond. It may be starting up — please try again in a moment.'
-        : `Could not reach the server (${e2.message}). Check your internet connection and try again.`;
-      throw new Error(msg);
-    }
-  }
-}
-
-async function doLogin() {
-  const email = document.getElementById('l-email').value.trim();
-  const pass = document.getElementById('l-pass').value;
-  if (!email || !pass) return showAuthError('Please fill in all fields.');
-  document.getElementById('auth-error').classList.remove('show');
-  try {
-    const res = await fetchWithWakeup(
-      API + '/auth/login',
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pass }) },
-      'login-btn', 'auth-error'
-    );
-    let data;
-    try { data = await res.json(); } catch(_) { data = {}; }
-    if (!res.ok) return showAuthError(data.error || data.message || data.msg || `Login failed (${res.status}).`);
-    if (!data.access_token) return showAuthError('Server responded but no token was returned. Please try again.');
-    token = data.access_token;
-    // derive display name from email
-    username = email.split('@')[0];
-    localStorage.setItem('ar_token', token);
-    localStorage.setItem('ar_user', username);
-    initApp();
+    res = await fetch(API + path, { ...opts, headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
   } catch (e) {
-    showAuthError(e.message);
-    document.getElementById('login-btn').textContent = 'Sign In';
-    document.getElementById('login-btn').disabled = false;
+    throw new Error("Can't reach the server. Check your connection and try again.");
+  }
+  let data = null;
+  if (res.status !== 204) { try { data = await res.json(); } catch (_) { data = null; } }
+  if (res.status === 401 && state.token && !path.startsWith('/auth')) {
+    doLogout();
+    throw new Error((data && data.message) || 'Please log in again.');
+  }
+  if (!res.ok) throw new Error((data && (data.message || data.error)) || `Request failed (${res.status})`);
+  return data;
+}
+
+function setBusy(btn, busy, label) {
+  if (!btn) return;
+  if (busy) { btn.dataset.label = btn.textContent; btn.textContent = label || 'Saving…'; btn.disabled = true; }
+  else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+}
+
+const STATUS = {
+  out_of_stock: { label: 'Out of stock', cls: 'pill-out', tone: 'bad' },
+  reorder_now:  { label: 'Order now',    cls: 'pill-now', tone: 'bad' },
+  reorder_soon: { label: 'Order soon',   cls: 'pill-soon', tone: 'warn' },
+  ok:           { label: 'In stock',     cls: 'pill-ok', tone: 'ok' },
+};
+const pill = s => `<span class="pill ${STATUS[s].cls}">${STATUS[s].label}</span>`;
+// Prefer the forecast-based status; fall back to the reorder level.
+function productStatus(p) {
+  return state.status[p.id] || simpleStatus(p.inventory);
+}
+function rememberStatuses(rows, replaceAll) {
+  if (replaceAll) state.status = {};
+  (rows || []).forEach(r => { state.status[r.product_id] = r.status; });
+}
+function simpleStatus(inv) {
+  if (!inv) return 'out_of_stock';
+  if (inv.quantity === 0) return 'out_of_stock';
+  if (inv.quantity <= inv.reorder_level) return 'reorder_now';
+  return 'ok';
+}
+function emptyState(el, icon, title, text, button) {
+  el.innerHTML = `<div class="icon">${icon}</div><p>${esc(title)}</p><small>${esc(text)}</small>${button || ''}`;
+  el.style.display = 'block';
+}
+const show = (id, on = true) => { $(id).style.display = on ? '' : 'none'; };
+
+// ── charts ───────────────────────────────────────────────
+// points: [{date, value, kind: 'hist'|'fc', lo, hi}]
+function barChart(el, points, opts = {}) {
+  const W = Math.max(el.clientWidth || 600, 280), H = opts.height || 220;
+  const pad = { l: 34, r: 8, t: 12, b: 24 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const maxV = Math.max(1, ...points.map(p => Math.max(p.value, p.hi || 0)));
+  const nice = niceMax(maxV);
+  const y = v => pad.t + ih - (v / nice) * ih;
+  const step = iw / Math.max(points.length, 1);
+  const bw = Math.max(2, Math.min(22, step * 0.7));
+  const labelEvery = Math.ceil(points.length / Math.max(2, Math.floor(iw / 56)));
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(opts.label || 'Chart')}">`;
+  [0, 0.5, 1].forEach(f => {
+    const v = nice * f, yy = y(v);
+    svg += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="var(--border)" stroke-dasharray="${f ? '3 4' : ''}"/>`;
+    svg += `<text x="${pad.l - 6}" y="${yy + 3}" text-anchor="end">${fmtNum(v)}</text>`;
+  });
+  const firstFc = points.findIndex(p => p.kind === 'fc');
+  if (firstFc > 0) {
+    const x = pad.l + firstFc * step;
+    svg += `<rect x="${x}" y="${pad.t}" width="${W - pad.r - x}" height="${ih}" fill="rgba(124,108,252,0.05)"/>`;
+    svg += `<line x1="${x}" x2="${x}" y1="${pad.t}" y2="${pad.t + ih}" stroke="var(--border2)" stroke-dasharray="2 3"/>`;
+    svg += `<text x="${x + 4}" y="${pad.t + 10}" style="fill:var(--accent2)">today →</text>`;
+  }
+  points.forEach((p, i) => {
+    const cx = pad.l + i * step + step / 2;
+    const h = Math.max((p.value / nice) * ih, p.value > 0 ? 2 : 0);
+    const fill = p.kind === 'fc' ? 'var(--accent)' : (opts.highlightRecent && i >= points.length - 7 ? 'var(--accent2)' : 'var(--border2)');
+    if (p.kind === 'fc' && p.hi != null) {
+      svg += `<rect x="${cx - bw / 2}" y="${y(p.hi)}" width="${bw}" height="${Math.max(1, y(p.lo) - y(p.hi))}" fill="rgba(124,108,252,0.25)" rx="2"/>`;
+    }
+    svg += `<rect x="${cx - bw / 2}" y="${pad.t + ih - h}" width="${bw}" height="${h}" fill="${fill}" rx="2" opacity="${p.kind === 'fc' ? 0.9 : 1}"/>`;
+    const tip = p.kind === 'fc'
+      ? `${fmtWeekday(p.date)}: about ${fmtNum(p.value, 1)} (${fmtNum(p.lo, 1)}–${fmtNum(p.hi, 1)})`
+      : `${fmtWeekday(p.date)}: ${fmtNum(p.value)} sold`;
+    svg += `<rect x="${pad.l + i * step}" y="${pad.t}" width="${step}" height="${ih}" fill="transparent" data-tip="${esc(tip)}"/>`;
+    if (i % labelEvery === 0) svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${fmtShort(p.date)}</text>`;
+  });
+  svg += '</svg>';
+  el.innerHTML = svg;
+  el._redraw = () => barChart(el, points, opts);
+}
+function niceMax(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p;
+  return 10 * p;
+}
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  const tip = $('chart-tip');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.dataset.tip;
+  tip.style.display = 'block';
+  const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY - 34) + 'px';
+});
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => document.querySelectorAll('.page.active [id$="chart"]').forEach(el => el._redraw && el._redraw()), 150);
+});
+
+// ── auth ─────────────────────────────────────────────────
+function showAuthTab(tab) {
+  $('tab-login').classList.toggle('active', tab === 'login');
+  $('tab-register').classList.toggle('active', tab === 'register');
+  show('login-form', tab === 'login');
+  show('register-form', tab === 'register');
+  $('auth-error').classList.remove('show');
+}
+function authMsg(id, msg) { const el = $(id); el.textContent = msg; el.classList.toggle('show', !!msg); }
+
+async function doLogin(emailArg, passArg) {
+  const email = emailArg || $('l-email').value.trim();
+  const password = passArg || $('l-pass').value;
+  authMsg('auth-error', '');
+  const btn = $('login-btn');
+  setBusy(btn, true, 'Signing in…');
+  const slow = setTimeout(() => authMsg('auth-status', 'The server is starting up, this can take up to a minute…'), 6000);
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: { email, password } });
+    state.token = data.access_token;
+    state.username = (data.user && data.user.username) || email.split('@')[0];
+    localStorage.setItem('ar_token', state.token);
+    localStorage.setItem('ar_user', state.username);
+    startApp();
+  } catch (e) {
+    authMsg('auth-error', e.message);
+  } finally {
+    clearTimeout(slow); authMsg('auth-status', ''); setBusy(btn, false);
   }
 }
 
 async function doRegister() {
-  const user = document.getElementById('r-user').value.trim();
-  const email = document.getElementById('r-email').value.trim();
-  const pass = document.getElementById('r-pass').value;
-  if (!user || !email || !pass) return showAuthError('Please fill in all fields.');
-  document.getElementById('auth-error').classList.remove('show');
+  const username = $('r-user').value.trim(), email = $('r-email').value.trim(), password = $('r-pass').value;
+  authMsg('auth-error', '');
+  const btn = $('register-btn');
+  setBusy(btn, true, 'Creating account…');
   try {
-    const res = await fetchWithWakeup(
-      API + '/auth/register',
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, email, password: pass }) },
-      'register-btn', 'auth-error'
-    );
-    let data;
-    try { data = await res.json(); } catch(_) { data = {}; }
-    if (!res.ok) return showAuthError(data.message || data.msg || `Registration failed (${res.status}).`);
-    toast('Account created! Please sign in.', 'success');
-    document.getElementById('l-email').value = email;
-    showAuthTab('login');
+    await api('/auth/register', { method: 'POST', body: { username, email, password } });
+    setBusy(btn, false);
+    await doLogin(email, password);
   } catch (e) {
-    showAuthError(e.message);
-    document.getElementById('register-btn').textContent = 'Create Account';
-    document.getElementById('register-btn').disabled = false;
+    authMsg('auth-error', e.message);
+    setBusy(btn, false);
   }
 }
 
 function doLogout() {
-  token = ''; username = '';
-  localStorage.removeItem('ar_token');
-  localStorage.removeItem('ar_user');
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('auth-screen').style.display = 'flex';
-  document.getElementById('l-email').value = '';
-  document.getElementById('l-pass').value = '';
+  state.token = ''; state.username = ''; state.products = []; state.productsLoaded = false; state.sales = [];
+  localStorage.removeItem('ar_token'); localStorage.removeItem('ar_user');
+  show('app', false); $('auth-screen').style.display = 'flex';
+  history.replaceState(null, '', location.pathname);
 }
 
-function initApp() {
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app').style.display = 'flex';
-  document.getElementById('user-name').textContent = username;
-  document.getElementById('user-avatar').textContent = username.charAt(0).toUpperCase();
-  switchNav('dashboard');
+function startApp() {
+  $('auth-screen').style.display = 'none';
+  $('app').style.display = 'flex';
+  $('user-name').textContent = state.username;
+  $('user-avatar').textContent = (state.username || '?').charAt(0).toUpperCase();
+  $('lead-time').value = String(state.leadTime);
+  ['qs-date', 'ps-date', 'qm-date'].forEach(id => { $(id).max = todayISO(); $(id).value = todayISO(); });
+  if (!location.hash || location.hash === '#') location.hash = '#/dashboard'; else route();
 }
 
-function switchNav(tab) {
-  // highlight nav tabs
-  document.getElementById('nav-dashboard').classList.toggle('active', tab === 'dashboard');
-  document.getElementById('nav-products').classList.toggle('active', tab === 'products');
-  // show correct page (hide detail page too)
-  document.getElementById('page-dashboard').classList.toggle('active', tab === 'dashboard');
-  document.getElementById('page-products').classList.toggle('active', tab === 'products');
-  document.getElementById('page-detail').classList.remove('active');
-  if (tab === 'dashboard') loadDashboard();
-  if (tab === 'products') loadProducts();
+// ── router ───────────────────────────────────────────────
+function route() {
+  if (!state.token) return;
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const page = parts[0] || 'dashboard';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === (page === 'product' ? 'products' : page)));
+  window.scrollTo(0, 0);
+  if (page === 'product' && parts[1]) { $('page-detail').classList.add('active'); openDetail(parseInt(parts[1], 10), parts[2] || 'forecast'); return; }
+  const target = $('page-' + page) ? page : 'dashboard';
+  $('page-' + target).classList.add('active');
+  ({ dashboard: loadDashboard, products: loadProducts, sales: loadSalesPage, restock: loadRestock })[target]();
+}
+window.addEventListener('hashchange', route);
+
+async function ensureProducts(force = false) {
+  if (state.productsLoaded && !force) return state.products;
+  state.products = await api('/products');
+  state.productsLoaded = true;
+  fillProductSelects();
+  return state.products;
+}
+function fillProductSelects() {
+  const opts = state.products.length
+    ? '<option value="">Choose a product…</option>' + [...state.products].sort((a, b) => a.name.localeCompare(b.name))
+        .map(p => `<option value="${p.id}">${esc(p.name)} — ${p.inventory ? p.inventory.quantity : 0} in stock</option>`).join('')
+    : '<option value="">Add a product first</option>';
+  ['qs-product', 'qm-product'].forEach(id => { const s = $(id), v = s.value; s.innerHTML = opts; s.value = v; });
 }
 
-// ── DASHBOARD ──────────────────────────────────────────────
+// ── dashboard ────────────────────────────────────────────
 async function loadDashboard() {
-  document.getElementById('dash-loader').style.display = 'block';
-  document.getElementById('dash-content').style.display = 'none';
-  document.getElementById('dash-empty').style.display = 'none';
+  show('dash-loader'); show('dash-content', false); show('dash-empty', false);
   try {
-    const res = await apiFetch('/forecasts/dashboard');
-    if (!res.ok) {
-      let errMsg = `HTTP ${res.status}`;
-      try { const e = await res.json(); errMsg += ': ' + (e.error || e.message || JSON.stringify(e)); } catch(_) {}
-      throw new Error(errMsg);
-    }
-    const d = await res.json();
-    document.getElementById('dash-loader').style.display = 'none';
-
-    const totalSold = d.total_item_sold || 0;
-    const totalRev  = d.total_revenue  || 0;
-    const danger    = d.danger_product || [];
-    const bestRaw   = d.best_product   || {};   // {index:{0:"name",...}, quantity:{0:n,...}}
-    const daily     = d.sale_daily     || {};
-
-    // If no sales at all show empty
-    if (totalSold === 0 && Object.keys(daily).length === 0) {
-      document.getElementById('dash-empty').style.display = 'block';
+    const [d, latest] = await Promise.all([
+      api('/forecasts/dashboard?lead_time=' + state.leadTime),
+      api('/sales?limit=6'),
+      ensureProducts(true),
+    ]);
+    show('dash-loader', false);
+    state.status = {};
+    state.products.forEach(p => { state.status[p.id] = 'ok'; });
+    rememberStatuses(d.restock);
+    updateRestockCount(d.restock);
+    if (!d.product_count) {
+      emptyState($('dash-empty'), '📦', 'Add your first product', 'Add the products you sell, then record sales to see trends and restock advice here.',
+        '<a class="btn btn-primary" href="#/products" onclick="setTimeout(openProductModal,50)">Add product</a>');
       return;
     }
+    const p = d.last_30_days;
+    const change = v => v == null ? 'vs previous 30 days' : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}%</span> vs previous 30 days`;
+    const urgent = d.restock.filter(r => r.status !== 'reorder_soon').length;
+    $('dash-kpis').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Revenue, 30 days</div><div class="stat-val">${fmtIDR(p.revenue)}</div><div class="stat-sub">${change(p.revenue_change_pct)}</div></div>
+      <div class="stat-card"><div class="stat-label">Units sold, 30 days</div><div class="stat-val">${fmtNum(p.units)}</div><div class="stat-sub">${change(p.units_change_pct)}</div></div>
+      <div class="stat-card"><div class="stat-label">Need ordering now</div><div class="stat-val ${urgent ? 'bad' : 'ok'}">${urgent}</div><div class="stat-sub">${d.restock.length - urgent} more soon · ${d.product_count} products</div></div>
+      <div class="stat-card"><div class="stat-label">All-time revenue</div><div class="stat-val">${fmtIDR(d.total_revenue)}</div><div class="stat-sub">${fmtNum(d.total_item_sold)} units sold</div></div>`;
 
-    // ── KPIs ──
-    document.getElementById('dash-kpis').innerHTML = `
-      <div class="stat-card">
-        <div class="stat-label">Total Units Sold</div>
-        <div class="stat-val">${totalSold.toLocaleString()}</div>
-        <div class="stat-sub">all time</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Total Revenue</div>
-        <div class="stat-val" style="font-size:18px;letter-spacing:-0.5px">${formatIDR(totalRev)}</div>
-        <div class="stat-sub">all time</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Low Stock Alerts</div>
-        <div class="stat-val ${danger.length ? 'stock-out' : 'stock-ok'}">${danger.length}</div>
-        <div class="stat-sub">products need attention</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Active Days</div>
-        <div class="stat-val">${Object.keys(daily).length}</div>
-        <div class="stat-sub">days with sales</div>
-      </div>`;
+    // restock list
+    $('dash-restock').innerHTML = d.restock.length
+      ? d.restock.slice(0, 6).map(r => `
+        <div class="row-item clickable" onclick="location.hash='#/product/${r.product_id}/forecast'">
+          <div style="flex:1;min-width:0"><div class="row-name">${esc(r.name)}</div>
+            <div class="row-meta">${fmtNum(r.current_stock)} left${r.days_of_stock_left != null ? ` · lasts ${fmtNum(r.days_of_stock_left, 1)} days` : ''}${r.suggested_order_quantity ? ` · order ${fmtNum(r.suggested_order_quantity)}` : ''}</div></div>
+          ${pill(r.status)}
+        </div>`).join('')
+      : '<div class="empty-panel">✓ Everything is well stocked</div>';
 
-    // ── Danger products ──
-    const dangerList = document.getElementById('dash-danger-list');
-    if (danger.length === 0) {
-      dangerList.innerHTML = '<div class="dash-empty-panel">✓ All products are well stocked</div>';
-    } else {
-      dangerList.innerHTML = danger.map(name => `
-        <div class="danger-item">
-          <div class="danger-dot"></div>
-          <div class="danger-name">${escHtml(name)}</div>
-          <span class="danger-label">Low Stock</span>
-        </div>`).join('');
-    }
+    // top products
+    const top = Object.entries(d.best_product || {}).sort((a, b) => b[1] - a[1]);
+    const max = top.length ? top[0][1] : 1;
+    $('dash-top').innerHTML = top.length ? top.map(([name, qty], i) => {
+      const prod = state.products.find(x => x.name === name);
+      return `<div class="row-item ${prod ? 'clickable' : ''}" ${prod ? `onclick="location.hash='#/product/${prod.id}/sales'"` : ''}>
+        <div class="rank">#${i + 1}</div><div class="row-name" style="flex:0 0 40%">${esc(name)}</div>
+        <div class="meter"><div style="width:${Math.round(qty / max * 100)}%"></div></div><div class="mono muted" style="min-width:44px;text-align:right">${fmtNum(qty)}</div></div>`;
+    }).join('') : '<div class="empty-panel">No sales yet</div>';
 
-    // ── Top products ──
-    // best_product shape: {"index":{"0":"name",...},"quantity":{"0":qty,...}}
-    // best_product is a flat {product_name: qty} from pandas Series.to_dict()
-    let topItems = [];
-    if (bestRaw && typeof bestRaw === 'object') {
-      topItems = Object.entries(bestRaw)
-        .map(([name, qty]) => ({ name, qty: Number(qty) }))
-        .filter(item => item.qty > 0)
-        .sort((a, b) => b.qty - a.qty);
-    }
-    const maxQty = topItems.length ? topItems[0].qty : 1;
-    const topList = document.getElementById('dash-top-list');
-    if (topItems.length === 0) {
-      topList.innerHTML = '<div class="dash-empty-panel">No sales data yet</div>';
-    } else {
-      topList.innerHTML = topItems.map((item, i) => `
-        <div class="top-item">
-          <div class="top-rank">#${i + 1}</div>
-          <div class="top-name">${escHtml(item.name)}</div>
-          <div class="top-bar-wrap">
-            <div class="top-bar-bg"><div class="top-bar-fill" style="width:${Math.round((item.qty / maxQty) * 100)}%"></div></div>
-            <div class="top-qty">${item.qty}</div>
-          </div>
-        </div>`).join('');
-    }
+    // latest sales
+    $('dash-latest').innerHTML = latest.length ? latest.map(s => `
+      <div class="row-item"><div style="flex:1;min-width:0"><div class="row-name">${esc(s.product_name)}</div><div class="row-meta">${fmtDate(s.sale_date)} · ${s.quantity_sold} × ${fmtIDR(s.price_at_sale)}</div></div>
+      <div class="mono ok">${fmtIDR(s.total)}</div></div>`).join('')
+      : '<div class="empty-panel">No sales yet. <button class="btn-link" onclick="openQuickSale()">Record one</button></div>';
 
-    // ── Daily sales chart ──
-    const entries = Object.entries(daily).sort(([a], [b]) => a.localeCompare(b));
-    const chart = document.getElementById('dash-daily-chart');
-    if (entries.length === 0) {
-      chart.innerHTML = '<div class="dash-empty-panel">No daily data</div>';
-    } else {
-      const maxDayQty = Math.max(...entries.map(([, q]) => q), 1);
-      // show last 60 days max for readability
-      const recent = entries.slice(-60);
-      chart.innerHTML = recent.map(([date, qty]) => {
-        const pct = (qty / maxDayQty) * 100;
-        const label = new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-        const clr = qty >= (maxDayQty * 0.7) ? 'var(--accent)' : qty >= (maxDayQty * 0.3) ? 'var(--accent2)' : 'var(--border2)';
-        return `<div class="bar-wrap" style="min-width:18px" title="${label}: ${qty} units">
-          <div class="bar-val" style="font-size:8px">${qty > 0 ? qty : ''}</div>
-          <div class="bar" style="height:${Math.max(pct,2)}%;background:${clr};width:100%"></div>
-          <div class="bar-label" style="font-size:8px">${label}</div>
-        </div>`;
-      }).join('');
-    }
-
-    document.getElementById('dash-content').style.display = 'block';
-  } catch(e) {
-    document.getElementById('dash-loader').style.display = 'none';
-    document.getElementById('dash-empty').style.display = 'block';
-    toast('Failed to load dashboard: ' + e.message, 'error');
-  }
-}
-
-// ── PRODUCTS ───────────────────────────────────────────────
-async function loadProducts() {
-  document.getElementById('products-loader').style.display = 'block';
-  document.getElementById('products-grid').innerHTML = '';
-  document.getElementById('products-empty').style.display = 'none';
-  try {
-    const res = await apiFetch('/products');
-    const data = await res.json();
-    allProducts = Array.isArray(data) ? data : (data.products || []);
-
-    // ProductSchema doesn't nest inventory — fetch all in parallel
-    const invResults = await Promise.allSettled(
-      allProducts.map(p => apiFetch(`/inventory/${p.id}`).then(r => r.ok ? r.json() : null))
-    );
-    invResults.forEach((result, i) => {
-      if (result.status === 'fulfilled' && result.value) {
-        allProducts[i].inventory = result.value;
-      }
-    });
-
-    // populate category filter
-    const cats = [...new Set(allProducts.map(p => p.category).filter(Boolean))];
-    const sel = document.getElementById('cat-filter');
-    sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
-    renderProducts(allProducts);
+    show('dash-content');
+    // daily chart, last 30 days (zero-filled)
+    const daily = d.sale_daily || {};
+    const points = [];
+    for (let i = 29; i >= 0; i--) { const day = daysAgoISO(i); points.push({ date: day, value: daily[day] || 0, kind: 'hist' }); }
+    const chartEl = $('dash-daily-chart');
+    if (points.every(p => p.value === 0)) chartEl.innerHTML = '<div class="empty-panel">No sales in the last 30 days</div>';
+    else barChart(chartEl, points, { label: 'Units sold per day', highlightRecent: true });
+    $('dash-chart-legend').innerHTML = '<span><i style="background:var(--accent2)"></i>Last 7 days</span>';
   } catch (e) {
-    toast('Failed to load products', 'error');
-  } finally {
-    document.getElementById('products-loader').style.display = 'none';
+    show('dash-loader', false);
+    emptyState($('dash-empty'), '⚠️', "Couldn't load the dashboard", e.message, '<button class="btn btn-outline" onclick="loadDashboard()">Try again</button>');
   }
 }
-
-function filterProducts() {
-  const q = document.getElementById('search-input').value.toLowerCase();
-  const cat = document.getElementById('cat-filter').value;
-  const filtered = allProducts.filter(p =>
-    (!q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)) &&
-    (!cat || p.category === cat)
-  );
-  renderProducts(filtered);
+function updateRestockCount(list) {
+  const n = (list || []).filter(r => r.status === 'out_of_stock' || r.status === 'reorder_now').length;
+  const el = $('restock-count'); el.textContent = n; el.style.display = n ? '' : 'none';
 }
 
-function renderProducts(list) {
-  const grid = document.getElementById('products-grid');
-  document.getElementById('product-count').textContent = list.length ? `(${list.length})` : '';
-  if (!list.length) {
+// ── products ─────────────────────────────────────────────
+async function loadProducts() {
+  show('products-loader', !state.productsLoaded); show('products-empty', false);
+  try {
+    const [, rows] = await Promise.all([ensureProducts(true), api('/forecasts/restock?lead_time=' + state.leadTime).catch(() => null)]);
+    if (rows) { rememberStatuses(rows, true); updateRestockCount(rows); }
+    const cats = [...new Set(state.products.map(p => p.category))].sort();
+    const sel = $('cat-filter'), v = sel.value;
+    sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    sel.value = cats.includes(v) ? v : '';
+    $('cat-list').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+    renderProducts();
+  } catch (e) {
+    $('products-grid').innerHTML = '';
+    emptyState($('products-empty'), '⚠️', "Couldn't load products", e.message, '<button class="btn btn-outline" onclick="loadProducts()">Try again</button>');
+  } finally { show('products-loader', false); }
+}
+
+function renderProducts() {
+  const q = $('search-input').value.trim().toLowerCase();
+  const cat = $('cat-filter').value, stock = $('stock-filter').value, sort = $('sort-select').value;
+  let list = state.products.filter(p =>
+    (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)) &&
+    (!cat || p.category === cat) &&
+    (!stock || (stock === 'low') === (productStatus(p) !== 'ok')));
+  const qty = p => p.inventory ? p.inventory.quantity : 0;
+  if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'stock') list.sort((a, b) => qty(a) - qty(b));
+  if (sort === 'price') list.sort((a, b) => b.price - a.price);
+  $('product-count').textContent = state.products.length ? `${list.length} of ${state.products.length}` : '';
+  const grid = $('products-grid');
+  if (!state.products.length) {
     grid.innerHTML = '';
-    document.getElementById('products-empty').style.display = 'block';
+    emptyState($('products-empty'), '📦', 'No products yet', 'Add the things you sell, with their price and how many you have.', '<button class="btn btn-primary" onclick="openProductModal()">Add product</button>');
     return;
   }
-  document.getElementById('products-empty').style.display = 'none';
+  if (!list.length) {
+    grid.innerHTML = '';
+    emptyState($('products-empty'), '🔍', 'No matching products', 'Try a different search or filter.');
+    return;
+  }
+  show('products-empty', false);
   grid.innerHTML = list.map(p => {
-    const inv = p.inventory;
-    const qty = inv ? inv.quantity : null;
-    const reorder = inv ? inv.reorder_level : 0;
-    const sClass = qty !== null ? stockClass(qty, reorder) : 'stock-out';
-    const sLabel = qty !== null ? stockLabel(qty, reorder) : 'No Inventory';
-    const lowBadge = (qty !== null && qty <= reorder && qty > 0) ? '<span class="restock-badge">⚡ Restock</span>' : '';
-    return `
-      <div class="product-card" onclick="openDetail(${p.id})">
-        <div class="card-header">
-          <div class="card-name">${escHtml(p.name)}</div>
-          <span class="card-cat">${escHtml(p.category || 'Uncategorized')}</span>
-        </div>
-        <div class="card-price"><sup>Rp</sup>${parseFloat(p.price).toLocaleString('id-ID', {maximumFractionDigits:0})}</div>
-        <div class="card-stats">
-          <div class="card-stat">
-            <div class="card-stat-label">Stock</div>
-            <div class="card-stat-val ${sClass}">${qty !== null ? qty.toLocaleString() : '—'}</div>
-          </div>
-          <div class="card-stat">
-            <div class="card-stat-label">Status</div>
-            <div class="card-stat-val ${sClass}" style="font-size:12px">${sLabel}</div>
-          </div>
-        </div>
-        <div class="card-footer">
-          <div>${lowBadge}</div>
-          <div class="card-actions">
-            <button class="icon-btn edit" title="Edit" onclick="event.stopPropagation();openEditModalFromCard(${p.id})">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
-            <button class="icon-btn del" title="Delete" onclick="event.stopPropagation();openDeleteFromCard(${p.id})">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>`;
+    const inv = p.inventory, s = productStatus(p);
+    return `<button class="product-card" onclick="location.hash='#/product/${p.id}/forecast'">
+      <div class="card-head"><div class="card-name">${esc(p.name)}</div><span class="pill pill-cat">${esc(p.category)}</span></div>
+      <div class="card-price">${fmtIDR(p.price)}</div>
+      <div class="card-stats">
+        <div><div class="mini-label">In stock</div><div class="mini-val ${STATUS[s].tone}">${inv ? fmtNum(inv.quantity) : '—'}</div></div>
+        <div><div class="mini-label">Minimum</div><div class="mini-val muted">${inv ? fmtNum(inv.reorder_level) : '—'}</div></div>
+        <div style="text-align:right">${pill(s)}</div>
+      </div></button>`;
   }).join('');
 }
 
-// ── DETAIL ─────────────────────────────────────────────────
-async function openDetail(id) {
-  currentProduct = allProducts.find(p => p.id === id) || { id };
-  // hide all pages, show detail
-  document.getElementById('page-dashboard').classList.remove('active');
-  document.getElementById('page-products').classList.remove('active');
-  document.getElementById('page-detail').classList.add('active');
-  document.getElementById('nav-products').classList.add('active');
-  document.getElementById('nav-dashboard').classList.remove('active');
-  document.getElementById('d-name').textContent = currentProduct.name;
-  document.getElementById('d-cat').textContent = currentProduct.category || 'Uncategorized';
-  document.getElementById('d-price').textContent = formatIDR(currentProduct.price);
-  switchTab('inventory', false);
-  loadInventory();
-}
-
-function switchTab(name, load = true) {
-  document.querySelectorAll('.dtab').forEach((t, i) => {
-    t.classList.toggle('active', ['inventory','sales','forecast'][i] === name);
-  });
-  document.querySelectorAll('.dtab-content').forEach((c, i) => {
-    c.classList.toggle('active', ['inventory','sales','forecast'][i] === name);
-  });
-  if (load) {
-    if (name === 'sales') loadSales();
-    if (name === 'forecast') loadForecast();
-  }
-}
-
-function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-function goBack() {
-  document.getElementById('page-detail').classList.remove('active');
-  document.getElementById('page-products').classList.add('active');
-  document.getElementById('nav-products').classList.add('active');
-  document.getElementById('nav-dashboard').classList.remove('active');
-  currentProduct = null;
-}
-
-// ── INVENTORY ──────────────────────────────────────────────
-async function loadInventory() {
-  document.getElementById('inv-loader').style.display = 'block';
-  document.getElementById('inv-content').style.display = 'none';
-  document.getElementById('inv-empty').style.display = 'none';
-  try {
-    const res = await apiFetch(`/inventory/${currentProduct.id}`);
-    if (res.status === 404) { inventoryExists = false; showInvEmpty(); return; }
-    const data = await res.json();
-    inventoryExists = true;
-    const inv = data.inventory || data;
-    // update currentProduct inventory
-    currentProduct.inventory = inv;
-    // stats
-    const qty = inv.quantity;
-    const reorder = inv.reorder_level;
-    const sClass = stockClass(qty, reorder);
-    document.getElementById('inv-stats').innerHTML = `
-      <div class="stat-card"><div class="stat-label">Current Stock</div><div class="stat-val ${sClass}">${qty.toLocaleString()}</div><div class="stat-sub">units on hand</div></div>
-      <div class="stat-card"><div class="stat-label">Reorder Level</div><div class="stat-val">${reorder.toLocaleString()}</div><div class="stat-sub">units threshold</div></div>
-      <div class="stat-card"><div class="stat-label">Status</div><div class="stat-val ${sClass}" style="font-size:18px">${stockLabel(qty,reorder)}</div></div>
-    `;
-    document.getElementById('inv-qty').value = qty;
-    document.getElementById('inv-reorder').value = reorder;
-    document.getElementById('inv-loader').style.display = 'none';
-    document.getElementById('inv-content').style.display = 'block';
-  } catch (e) { inventoryExists = false; showInvEmpty(); }
-}
-
-function showInvEmpty() {
-  document.getElementById('inv-loader').style.display = 'none';
-  document.getElementById('inv-content').style.display = 'none';
-  document.getElementById('inv-empty').style.display = 'block';
-}
-
-async function updateInventory(method) {
-  const qty = parseInt(document.getElementById('inv-qty').value);
-  const reorder = parseInt(document.getElementById('inv-reorder').value);
-  if (isNaN(qty) || isNaN(reorder)) return toast('Enter valid numbers', 'error');
-  try {
-    // PUT = set absolute values; PATCH (restock) = add qty (reorder_level ignored by API)
-    const body = method === 'patch'
-      ? { quantity: qty }
-      : { quantity: qty, reorder_level: reorder };
-    const res = await apiFetch(`/inventory/${currentProduct.id}`, {
-      method: method.toUpperCase(),
-      body: JSON.stringify(body)
-    });
-    let data;
-    try { data = await res.json(); } catch(_) { data = {}; }
-    if (!res.ok) throw new Error(data.error || data.message || `Failed (${res.status})`);
-    toast(method === 'patch' ? `Restocked +${qty} units` : 'Inventory updated', 'success');
-    loadInventory();
-    loadProducts();
-  } catch(e) { toast(e.message, 'error'); }
-}
-
-async function initInventory() {
-  const qty = parseInt(document.getElementById('inv-qty2').value);
-  const reorder = parseInt(document.getElementById('inv-reorder2').value);
-  if (isNaN(qty) || isNaN(reorder)) return toast('Enter valid numbers', 'error');
-  try {
-    const res = await apiFetch(`/inventory/${currentProduct.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ quantity: qty, reorder_level: reorder })
-    });
-    if (!res.ok) { const d = await res.json(); throw new Error(d.message || 'Failed'); }
-    toast('Inventory created', 'success');
-    loadInventory();
-    loadProducts();
-  } catch(e) { toast(e.message, 'error'); }
-}
-
-// ── SALES ──────────────────────────────────────────────────
-async function loadSales() {
-  document.getElementById('sales-loader').style.display = 'block';
-  document.getElementById('sales-content').style.display = 'none';
-  document.getElementById('sales-empty').style.display = 'none';
-  try {
-    const res = await apiFetch(`/sales/${currentProduct.id}`);
-    const data = await res.json();
-    const sales = Array.isArray(data) ? data : (data.sales || []);
-    document.getElementById('sales-loader').style.display = 'none';
-    if (!sales.length) { document.getElementById('sales-empty').style.display = 'block'; return; }
-    // stats
-    const totalQty = sales.reduce((s, r) => s + (r.quantity_sold || 0), 0);
-    const totalRev = sales.reduce((s, r) => s + (parseFloat(r.price_at_sale || 0) * (r.quantity_sold || 0)), 0);
-    const avgSale = totalQty / sales.length;
-    document.getElementById('sales-stats').innerHTML = `
-      <div class="stat-card"><div class="stat-label">Total Sold</div><div class="stat-val">${totalQty.toLocaleString()}</div><div class="stat-sub">units across ${sales.length} transactions</div></div>
-      <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-val" style="font-size:17px">${formatIDR(totalRev)}</div></div>
-      <div class="stat-card"><div class="stat-label">Avg per Sale</div><div class="stat-val">${avgSale.toFixed(1)}</div><div class="stat-sub">units per transaction</div></div>
-    `;
-    const tbody = document.getElementById('sales-tbody');
-    const sorted = [...sales].sort((a, b) => new Date(b.sale_date) - new Date(a.sale_date));
-    tbody.innerHTML = sorted.map((s, i) => `
-      <tr>
-        <td class="mono" style="color:var(--text3)">${i + 1}</td>
-        <td>${formatDate(s.sale_date)}</td>
-        <td class="mono">${s.quantity_sold}</td>
-        <td class="mono">${formatIDR(s.price_at_sale)}</td>
-        <td class="mono" style="color:var(--green)">${formatIDR(parseFloat(s.price_at_sale) * s.quantity_sold)}</td>
-      </tr>`).join('');
-    document.getElementById('sales-content').style.display = 'block';
-  } catch (e) {
-    document.getElementById('sales-loader').style.display = 'none';
-    document.getElementById('sales-empty').style.display = 'block';
-  }
-}
-
-async function recordSale() {
-  const qty = parseInt(document.getElementById('s-qty').value);
-  if (!qty || qty < 1) return toast('Enter a valid quantity', 'error');
-  try {
-    const res = await apiFetch(`/sales/${currentProduct.id}`, {
-      method: 'POST',
-      body: JSON.stringify({ quantity_sold: qty })
-    });
-    let data;
-    try { data = await res.json(); } catch(_) { data = {}; }
-    if (!res.ok) throw new Error(data.error || data.message || `Failed (${res.status})`);
-    toast('Sale recorded!', 'success');
-    document.getElementById('s-qty').value = '';
-    loadSales();
-    loadInventory();
-    loadProducts();
-  } catch(e) { toast(e.message, 'error'); }
-}
-
-// ── FORECAST ───────────────────────────────────────────────
-async function loadForecast() {
-  document.getElementById('forecast-loader').style.display = 'block';
-  document.getElementById('forecast-content').style.display = 'none';
-  document.getElementById('forecast-empty').style.display = 'none';
-  try {
-    const res = await apiFetch(`/forecasts/${currentProduct.id}`);
-    const data = await res.json();
-    document.getElementById('forecast-loader').style.display = 'none';
-    // API returns {message: "Not enough sales"} when < 7 sales exist
-    if (data.message) {
-      document.getElementById('forecast-empty-msg').textContent = data.message + ' — record at least 7 sales to generate a forecast.';
-      document.getElementById('forecast-empty').style.display = 'block';
-      return;
-    }
-    const forecasts = Array.isArray(data) ? data : (data.forecasts || data.forecast || []);
-    if (!forecasts.length) { document.getElementById('forecast-empty').style.display = 'block'; return; }
-    const vals = forecasts.map(f => parseFloat(f.predicted_quantity));
-    const avgForecast = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const maxForecast = Math.max(...vals);
-    const minForecast = Math.min(...vals);
-    document.getElementById('forecast-stats').innerHTML = `
-      <div class="stat-card"><div class="stat-label">Forecast Points</div><div class="stat-val">${forecasts.length}</div></div>
-      <div class="stat-card"><div class="stat-label">Avg Predicted</div><div class="stat-val">${avgForecast.toFixed(1)}</div><div class="stat-sub">units / period</div></div>
-      <div class="stat-card"><div class="stat-label">Peak Forecast</div><div class="stat-val" style="color:var(--accent2)">${maxForecast.toFixed(1)}</div></div>
-      <div class="stat-card"><div class="stat-label">Low Forecast</div><div class="stat-val" style="color:var(--text2)">${minForecast.toFixed(1)}</div></div>
-    `;
-    // bar chart
-    const chart = document.getElementById('forecast-chart');
-    const sorted = [...forecasts].sort((a, b) => new Date(a.date) - new Date(b.date));
-    const maxV = Math.max(...sorted.map(f => parseFloat(f.predicted_quantity)), 1);
-    chart.innerHTML = sorted.map(f => {
-      const pct = (parseFloat(f.predicted_quantity) / maxV) * 100;
-      const label = new Date(f.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-      const clr = parseFloat(f.predicted_quantity) >= avgForecast ? 'var(--accent)' : 'var(--accent2)';
-      return `<div class="bar-wrap">
-        <div class="bar-val">${parseFloat(f.predicted_quantity).toFixed(1)}</div>
-        <div class="bar" style="height:${pct}%;background:${clr}"></div>
-        <div class="bar-label">${label}</div>
-      </div>`;
-    }).join('');
-    // table
-    const tbody = document.getElementById('forecast-tbody');
-    tbody.innerHTML = sorted.map(f => {
-      const pred = parseFloat(f.predicted_quantity);
-      const conf = pred >= avgForecast ? '<span class="tag-ok">High</span>' : '<span class="tag-warn">Medium</span>';
-      return `<tr><td>${formatDate(f.date)}</td><td class="mono">${pred.toFixed(2)}</td><td>${conf}</td></tr>`;
-    }).join('');
-    document.getElementById('forecast-content').style.display = 'block';
-  } catch(e) {
-    document.getElementById('forecast-loader').style.display = 'none';
-    document.getElementById('forecast-empty').style.display = 'block';
-  }
-}
-
-// ── PRODUCT CRUD ───────────────────────────────────────────
-function openAddModal() {
-  editMode = false;
-  document.getElementById('modal-title').textContent = 'Add Product';
-  document.getElementById('modal-save-btn').textContent = 'Add Product';
-  document.getElementById('m-name').value = '';
-  document.getElementById('m-cat').value = '';
-  document.getElementById('m-price').value = '';
-  document.getElementById('m-qty').value = '0';
-  document.getElementById('m-reorder').value = '0';
-  document.getElementById('m-stock-fields').style.display = 'block';
+function openProductModal(product) {
+  editingProduct = product && product.id ? product : null;
+  $('pm-title').textContent = editingProduct ? 'Edit product' : 'Add product';
+  $('pm-save').textContent = editingProduct ? 'Save changes' : 'Add product';
+  $('m-name').value = editingProduct ? editingProduct.name : '';
+  $('m-cat').value = editingProduct ? editingProduct.category : '';
+  $('m-price').value = editingProduct ? Number(editingProduct.price) : '';
+  $('m-qty').value = 0; $('m-reorder').value = 0;
+  show('m-stock-fields', !editingProduct);
   openModal('product-modal');
-}
-
-function openEditModal() {
-  if (!currentProduct) return;
-  editMode = true;
-  document.getElementById('modal-title').textContent = 'Edit Product';
-  document.getElementById('modal-save-btn').textContent = 'Save Changes';
-  document.getElementById('m-name').value = currentProduct.name;
-  document.getElementById('m-cat').value = currentProduct.category;
-  document.getElementById('m-price').value = currentProduct.price;
-  document.getElementById('m-stock-fields').style.display = 'none';
-  openModal('product-modal');
-}
-
-function openEditModalFromCard(id) {
-  currentProduct = allProducts.find(p => p.id === id);
-  openEditModal();
+  setTimeout(() => $('m-name').focus(), 50);
 }
 
 async function saveProduct() {
-  const name = document.getElementById('m-name').value.trim();
-  const category = document.getElementById('m-cat').value.trim();
-  const price = parseFloat(document.getElementById('m-price').value);
-  if (!name || !category || isNaN(price)) return toast('Fill in all fields', 'error');
+  const body = { name: $('m-name').value.trim(), category: $('m-cat').value.trim(), price: $('m-price').value };
+  if (!editingProduct) { body.quantity = $('m-qty').value || 0; body.reorder_level = $('m-reorder').value || 0; }
+  const btn = $('pm-save'); setBusy(btn, true);
   try {
-    let body = { name, category, price };
-    if (!editMode) {
-      const qty = parseInt(document.getElementById('m-qty').value) || 0;
-      const reorder = parseInt(document.getElementById('m-reorder').value) || 0;
-      body = { ...body, quantity: qty, reorder_level: reorder };
-    }
-    const method = editMode ? 'PUT' : 'POST';
-    const path = editMode ? `/products/${currentProduct.id}` : '/products';
-    const res = await apiFetch(path, { method, body: JSON.stringify(body) });
-    let data;
-    try { data = await res.json(); } catch(_) { data = {}; }
-    if (!res.ok) throw new Error(data.error || data.message || `Failed (${res.status})`);
-    toast(editMode ? 'Product updated' : 'Product added', 'success');
+    const saved = editingProduct
+      ? await api('/products/' + editingProduct.id, { method: 'PUT', body })
+      : await api('/products', { method: 'POST', body });
     closeModal('product-modal');
-    if (editMode && currentProduct) {
-      currentProduct.name = name; currentProduct.category = category; currentProduct.price = price;
-      document.getElementById('d-name').textContent = name;
-      document.getElementById('d-cat').textContent = category;
-      document.getElementById('d-price').textContent = formatIDR(price);
-    }
-    loadProducts();
-  } catch(e) { toast(e.message, 'error'); }
+    toast(editingProduct ? 'Product updated' : `${saved.name} added`, 'success');
+    await ensureProducts(true);
+    if (editingProduct) route(); else location.hash = '#/product/' + saved.id + '/stock';
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setBusy(btn, false); }
 }
 
-function openDeleteModal() {
-  if (!currentProduct) return;
-  document.getElementById('delete-name').textContent = currentProduct.name;
-  openModal('delete-modal');
-}
-
-function openDeleteFromCard(id) {
-  currentProduct = allProducts.find(p => p.id === id);
-  openDeleteModal();
-}
-
+function openDeleteModal() { $('del-name').textContent = currentProduct.name; openModal('delete-modal'); }
 async function confirmDelete() {
+  const btn = $('del-btn'); setBusy(btn, true, 'Deleting…');
   try {
-    const res = await apiFetch(`/products/${currentProduct.id}`, { method: 'DELETE' });
-    if (!res.ok) { const d = await res.json(); throw new Error(d.message || 'Delete failed'); }
-    toast('Product deleted', 'success');
+    await api('/products/' + currentProduct.id, { method: 'DELETE' });
     closeModal('delete-modal');
-    // if on detail page, go back
-    if (document.getElementById('page-detail').classList.contains('active')) goBack();
-    currentProduct = null;
-    loadProducts();
-  } catch(e) { toast(e.message, 'error'); }
+    toast(`${currentProduct.name} deleted`, 'success');
+    state.productsLoaded = false;
+    location.hash = '#/products';
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setBusy(btn, false); }
 }
 
-// ── MODAL HELPERS ──────────────────────────────────────────
-function openModal(id) { document.getElementById(id).classList.add('show'); }
-function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+// ── product detail ───────────────────────────────────────
+async function openDetail(id, tab) {
+  try {
+    await ensureProducts();
+    let p = state.products.find(x => x.id === id);
+    if (!p) p = await api('/products/' + id);
+    currentProduct = p;
+  } catch (e) {
+    toast('Product not found', 'error'); location.hash = '#/products'; return;
+  }
+  const p = currentProduct;
+  $('d-name').textContent = p.name;
+  $('d-cat').textContent = p.category;
+  $('d-price').textContent = fmtIDR(p.price);
+  $('d-status').innerHTML = pill(productStatus(p));
+  document.querySelectorAll('#detail-tabs a').forEach(a => {
+    a.href = `#/product/${p.id}/${a.dataset.tab}`;
+    a.classList.toggle('active', a.dataset.tab === tab);
+  });
+  document.querySelectorAll('#page-detail .tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + tab));
+  if (tab === 'forecast') loadForecast();
+  if (tab === 'stock') renderStock();
+  if (tab === 'sales') loadProductSales();
+}
 
-// Close on overlay click
-document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => {
-  if (e.target === o) o.classList.remove('show');
-}));
+async function refreshCurrent() {
+  await ensureProducts(true);
+  const p = state.products.find(x => x.id === currentProduct.id);
+  if (p) { currentProduct = p; delete state.status[p.id]; $('d-status').innerHTML = pill(productStatus(p)); }
+}
 
-// Enter key on login/register
-document.getElementById('l-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-document.getElementById('l-email').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-document.getElementById('r-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
+function renderStock() {
+  const inv = currentProduct.inventory || { quantity: 0, reorder_level: 0 };
+  const s = productStatus(currentProduct);
+  $('inv-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Units on hand</div><div class="stat-val ${STATUS[s].tone}">${fmtNum(inv.quantity)}</div><div class="stat-sub">worth ${fmtIDR(inv.quantity * currentProduct.price)}</div></div>
+    <div class="stat-card"><div class="stat-label">Reorder level</div><div class="stat-val">${fmtNum(inv.reorder_level)}</div><div class="stat-sub">minimum to keep</div></div>
+    <div class="stat-card"><div class="stat-label">Status</div><div style="margin-top:6px">${pill(s)}</div><div class="stat-sub"><a href="#/product/${currentProduct.id}/forecast">See forecast</a></div></div>`;
+  $('inv-qty').value = inv.quantity;
+  $('inv-reorder').value = inv.reorder_level;
+  $('rs-qty').value = '';
+}
 
-// Auto-login if token saved
-if (token) initApp();
+async function restock() {
+  const qty = parseInt($('rs-qty').value, 10);
+  if (!(qty > 0)) return toast('Enter how many units arrived', 'error');
+  try {
+    await api('/inventory/' + currentProduct.id, { method: 'PATCH', body: { quantity: qty } });
+    toast(`Added ${qty} units to stock`, 'success');
+    await refreshCurrent(); renderStock();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function setInventory() {
+  const quantity = parseInt($('inv-qty').value, 10), reorder_level = parseInt($('inv-reorder').value, 10);
+  if (!(quantity >= 0) || !(reorder_level >= 0)) return toast('Enter whole numbers of 0 or more', 'error');
+  try {
+    await api('/inventory/' + currentProduct.id, { method: 'PUT', body: { quantity, reorder_level } });
+    toast('Stock updated', 'success');
+    await refreshCurrent(); renderStock();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function loadProductSales() {
+  $('ps-tbody').innerHTML = '<tr><td colspan="5" class="muted">Loading…</td></tr>';
+  show('ps-empty', false); show('ps-table-wrap');
+  try {
+    const sales = await api('/sales/' + currentProduct.id);
+    if (!sales.length) { $('ps-stats').innerHTML = ''; show('ps-table-wrap', false); show('ps-empty'); return; }
+    const units = sales.reduce((s, r) => s + r.quantity_sold, 0);
+    const revenue = sales.reduce((s, r) => s + Number(r.total), 0);
+    const days = new Set(sales.map(s => s.sale_date)).size;
+    $('ps-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Units sold</div><div class="stat-val">${fmtNum(units)}</div><div class="stat-sub">${sales.length} sales</div></div>
+      <div class="stat-card"><div class="stat-label">Revenue</div><div class="stat-val">${fmtIDR(revenue)}</div></div>
+      <div class="stat-card"><div class="stat-label">Per selling day</div><div class="stat-val">${fmtNum(units / days, 1)}</div><div class="stat-sub">over ${days} days with sales</div></div>`;
+    $('ps-tbody').innerHTML = sales.map(s => saleRow(s, false)).join('');
+  } catch (e) { $('ps-tbody').innerHTML = `<tr><td colspan="5" class="bad">${esc(e.message)}</td></tr>`; }
+}
+
+function saleRow(s, withProduct) {
+  return `<tr><td>${fmtDate(s.sale_date)}</td>${withProduct ? `<td class="wrap"><a href="#/product/${s.product_id}/sales">${esc(s.product_name)}</a></td>` : ''}
+    <td class="num">${fmtNum(s.quantity_sold)}</td><td class="num">${fmtIDR(s.price_at_sale)}</td><td class="num ok">${fmtIDR(s.total)}</td>
+    <td style="text-align:right"><button class="icon-btn" title="Undo this sale" aria-label="Undo sale" onclick="undoSale(${s.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>`;
+}
+
+async function undoSale(id) {
+  if (!confirm('Undo this sale? The units go back into stock.')) return;
+  try {
+    await api('/sales/record/' + id, { method: 'DELETE' });
+    toast('Sale removed and stock restored', 'success');
+    await ensureProducts(true);
+    route();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// Shared by the Sales page form ('qs'), the dashboard modal ('qm') and the product tab ('ps')
+async function submitSale(prefix) {
+  const productId = prefix === 'ps' ? currentProduct.id : parseInt($(prefix + '-product').value, 10);
+  const qty = parseInt($(prefix + '-qty').value, 10);
+  const date = $(prefix + '-date').value;
+  if (!productId) return toast('Choose a product', 'error');
+  if (!(qty > 0)) return toast('Enter a quantity of 1 or more', 'error');
+  const btn = $(prefix + '-btn'); setBusy(btn, true);
+  try {
+    const sale = await api('/sales/' + productId, { method: 'POST', body: { quantity_sold: qty, sale_date: date } });
+    toast(`Sold ${qty} × ${sale.product_name} · ${fmtIDR(sale.total)}`, 'success', { label: 'Undo', run: () => undoSaleNow(sale.id) });
+    $(prefix + '-qty').value = '';
+    if (prefix === 'qm') closeModal('sale-modal');
+    await ensureProducts(true);
+    if (prefix === 'ps') { await refreshCurrent(); loadProductSales(); }
+    else route();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { setBusy(btn, false); }
+}
+async function undoSaleNow(id) {
+  try { await api('/sales/record/' + id, { method: 'DELETE' }); toast('Sale undone', 'info'); await ensureProducts(true); route(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+async function openQuickSale() {
+  try { await ensureProducts(); } catch (e) { return toast(e.message, 'error'); }
+  if (!state.products.length) return toast('Add a product first', 'info');
+  $('qm-date').value = todayISO(); $('qm-qty').value = '';
+  openModal('sale-modal');
+  setTimeout(() => $('qm-product').focus(), 50);
+}
+
+// ── forecast tab ─────────────────────────────────────────
+async function loadForecast() {
+  show('fc-loader'); show('fc-content', false);
+  const id = currentProduct.id;
+  try {
+    const f = await api(`/forecasts/${id}?days=14&lead_time=${state.leadTime}`);
+    if (!currentProduct || currentProduct.id !== id) return;
+    show('fc-loader', false); show('fc-content');
+    const r = f.restock;
+    state.status[id] = r.status;
+    $('d-status').innerHTML = pill(r.status);
+    const tone = { out_of_stock: 'out', reorder_now: 'now', reorder_soon: 'soon', ok: '' }[r.status];
+    let title, sub;
+    if (!f.forecasts.length) {
+      title = r.status === 'ok' ? 'Not enough sales to forecast yet' : (r.status === 'out_of_stock' ? 'Out of stock' : 'Below your reorder level');
+      sub = f.message;
+    } else if (r.status === 'ok') {
+      title = r.days_of_stock_left != null ? `Stock should last about ${fmtNum(r.days_of_stock_left, 0)} days` : 'Plenty of stock';
+      sub = r.stockout_date ? `At the current pace you'd run out around ${fmtDate(r.stockout_date)}. No need to order yet.` : 'Sales are very slow, no need to order.';
+    } else {
+      title = r.status === 'out_of_stock' ? `Out of stock, order ${fmtNum(r.suggested_order_quantity)} units`
+        : r.status === 'reorder_now' ? `Order ${fmtNum(r.suggested_order_quantity)} units now` : 'Plan to order soon';
+      sub = r.status === 'reorder_soon'
+        ? `Stock should last about ${fmtNum(r.days_of_stock_left, 0)} days. With a ${r.lead_time_days}-day delivery time, ordering ${fmtNum(r.suggested_order_quantity)} in the next few days avoids running out.`
+        : `You have ${fmtNum(r.current_stock)} left${r.days_of_stock_left != null ? `, about ${fmtNum(r.days_of_stock_left, 1)} days of sales` : ''}. With a ${r.lead_time_days}-day delivery time you should keep at least ${fmtNum(r.reorder_point)} on hand.`;
+    }
+    $('fc-advice').className = 'advice ' + tone;
+    $('fc-advice').innerHTML = `<div class="advice-text"><div class="advice-title">${esc(title)}</div><div class="advice-sub">${esc(sub)}</div></div>
+      ${r.status !== 'ok' || !f.forecasts.length ? `<a class="btn btn-green" href="#/product/${id}/stock">Receive stock</a>` : ''}`;
+
+    const expected = f.forecasts.reduce((s, x) => s + x.predicted_quantity, 0);
+    $('fc-stats').innerHTML = f.forecasts.length ? `
+      <div class="stat-card"><div class="stat-label">Expected next 7 days</div><div class="stat-val">${fmtNum(f.forecasts.slice(0, 7).reduce((s, x) => s + x.predicted_quantity, 0))}</div><div class="stat-sub">units</div></div>
+      <div class="stat-card"><div class="stat-label">Expected next 14 days</div><div class="stat-val">${fmtNum(expected)}</div><div class="stat-sub">about ${fmtIDR(expected * currentProduct.price)} in sales</div></div>
+      <div class="stat-card"><div class="stat-label">In stock</div><div class="stat-val ${STATUS[r.status].tone}">${fmtNum(r.current_stock)}</div><div class="stat-sub">reorder point ${fmtNum(r.reorder_point)}</div></div>
+      <div class="stat-card"><div class="stat-label">Runs out</div><div class="stat-val" style="font-size:18px">${r.stockout_date ? fmtShort(r.stockout_date) : '—'}</div><div class="stat-sub">${r.days_of_stock_left != null ? `in ${fmtNum(r.days_of_stock_left, 1)} days` : 'not in sight'}</div></div>` : '';
+
+    const points = f.history.map(h => ({ date: h.date, value: h.quantity, kind: 'hist' }))
+      .concat(f.forecasts.map(x => ({ date: x.date, value: x.predicted_quantity, lo: x.lower, hi: x.upper, kind: 'fc' })));
+    const chartEl = $('fc-chart');
+    if (points.length) barChart(chartEl, points, { label: 'Sales history and forecast' });
+    else chartEl.innerHTML = '<div class="empty-panel">No sales recorded yet</div>';
+
+    $('fc-tbody').innerHTML = f.forecasts.length
+      ? f.forecasts.map(x => `<tr><td>${fmtWeekday(x.date)}</td><td class="num">${fmtNum(x.predicted_quantity, 1)}</td><td class="num muted">${fmtNum(x.lower, 1)} – ${fmtNum(x.upper, 1)}</td></tr>`).join('')
+      : `<tr><td colspan="3" class="muted wrap">${esc(f.message || 'No forecast yet')}</td></tr>`;
+    const methodName = { moving_average: '7-day moving average', seasonal_smoothing: 'smoothed trend with weekday pattern' }[f.method];
+    $('fc-method').textContent = f.method
+      ? `Forecast method: ${methodName}, picked automatically from ${f.history_days} days of history. The likely range covers about 8 in 10 days.`
+      : '';
+  } catch (e) {
+    show('fc-loader', false); show('fc-content');
+    $('fc-advice').className = 'advice now';
+    $('fc-advice').innerHTML = `<div class="advice-text"><div class="advice-title">Couldn't load the forecast</div><div class="advice-sub">${esc(e.message)}</div></div><button class="btn btn-outline" onclick="loadForecast()">Try again</button>`;
+    $('fc-stats').innerHTML = ''; $('fc-chart').innerHTML = ''; $('fc-tbody').innerHTML = ''; $('fc-method').textContent = '';
+  }
+}
+
+// ── sales page ───────────────────────────────────────────
+async function loadSalesPage() {
+  show('sales-loader', !state.sales.length); show('sales-empty', false);
+  try {
+    const [sales] = await Promise.all([api('/sales'), ensureProducts(true)]);
+    state.sales = sales;
+    renderSalesPage();
+  } catch (e) {
+    show('sales-table-wrap', false);
+    emptyState($('sales-empty'), '⚠️', "Couldn't load sales", e.message, '<button class="btn btn-outline" onclick="loadSalesPage()">Try again</button>');
+  } finally { show('sales-loader', false); }
+}
+function renderSalesPage() {
+  const q = $('sales-search').value.trim().toLowerCase();
+  const days = parseInt($('sales-range').value, 10);
+  const from = days ? daysAgoISO(days - 1) : '';
+  const list = state.sales.filter(s => (!q || s.product_name.toLowerCase().includes(q)) && (!from || s.sale_date >= from));
+  const units = list.reduce((s, r) => s + r.quantity_sold, 0);
+  const revenue = list.reduce((s, r) => s + Number(r.total), 0);
+  $('sales-stats').innerHTML = state.sales.length ? `
+    <div class="stat-card"><div class="stat-label">Revenue</div><div class="stat-val">${fmtIDR(revenue)}</div></div>
+    <div class="stat-card"><div class="stat-label">Units sold</div><div class="stat-val">${fmtNum(units)}</div></div>
+    <div class="stat-card"><div class="stat-label">Sales recorded</div><div class="stat-val">${fmtNum(list.length)}</div></div>` : '';
+  if (!list.length) {
+    show('sales-table-wrap', false);
+    if (!state.sales.length) emptyState($('sales-empty'), '🧾', 'No sales yet', state.products.length ? 'Use the form above to record your first sale.' : 'Add a product first, then record its sales here.',
+      state.products.length ? '' : '<a class="btn btn-primary" href="#/products">Go to products</a>');
+    else emptyState($('sales-empty'), '🔍', 'No sales match', 'Try a longer period or a different product.');
+    return;
+  }
+  show('sales-empty', false); show('sales-table-wrap');
+  const shown = list.slice(0, 300);
+  $('sales-tbody').innerHTML = shown.map(s => saleRow(s, true)).join('') +
+    (list.length > shown.length ? `<tr><td colspan="6" class="muted">Showing the latest 300 of ${fmtNum(list.length)} sales. Narrow the period to see older ones.</td></tr>` : '');
+}
+
+// ── restock page ─────────────────────────────────────────
+function setLeadTime(v) { state.leadTime = parseInt(v, 10); localStorage.setItem('ar_lead_time', v); loadRestock(); }
+async function loadRestock() {
+  show('restock-loader'); show('restock-content', false); show('restock-empty', false);
+  try {
+    const rows = await api('/forecasts/restock?lead_time=' + state.leadTime);
+    show('restock-loader', false);
+    rememberStatuses(rows, true);
+    updateRestockCount(rows);
+    if (!rows.length) { emptyState($('restock-empty'), '📦', 'No products yet', 'Add products and record sales to get restock advice.', '<a class="btn btn-primary" href="#/products">Go to products</a>'); return; }
+    const order = rows.filter(r => r.suggested_order_quantity > 0);
+    const count = s => rows.filter(r => r.status === s).length;
+    $('restock-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Out of stock</div><div class="stat-val ${count('out_of_stock') ? 'bad' : ''}">${count('out_of_stock')}</div></div>
+      <div class="stat-card"><div class="stat-label">Order now</div><div class="stat-val ${count('reorder_now') ? 'bad' : ''}">${count('reorder_now')}</div></div>
+      <div class="stat-card"><div class="stat-label">Order soon</div><div class="stat-val ${count('reorder_soon') ? 'warn' : ''}">${count('reorder_soon')}</div></div>
+      <div class="stat-card"><div class="stat-label">Suggested order</div><div class="stat-val">${fmtNum(order.reduce((s, r) => s + r.suggested_order_quantity, 0))}</div><div class="stat-sub">units across ${order.length} products</div></div>`;
+    $('restock-tbody').innerHTML = rows.map(r => `<tr>
+      <td class="wrap"><a href="#/product/${r.product_id}/forecast">${esc(r.name)}</a><div class="row-meta">${esc(r.category)}</div></td>
+      <td>${pill(r.status)}</td>
+      <td class="num">${fmtNum(r.current_stock)}</td>
+      <td class="num">${r.avg_daily_demand != null ? fmtNum(r.avg_daily_demand, 1) : '<span class="muted">—</span>'}</td>
+      <td class="num">${r.stockout_date ? fmtShort(r.stockout_date) : '<span class="muted">—</span>'}</td>
+      <td class="num">${r.suggested_order_quantity ? `<b>${fmtNum(r.suggested_order_quantity)}</b>` : '<span class="muted">0</span>'}</td>
+      <td style="text-align:right"><a class="btn btn-outline" style="padding:4px 10px" href="#/product/${r.product_id}/stock">Receive</a></td></tr>`).join('');
+    show('restock-content');
+  } catch (e) {
+    show('restock-loader', false);
+    emptyState($('restock-empty'), '⚠️', "Couldn't load restock advice", e.message, '<button class="btn btn-outline" onclick="loadRestock()">Try again</button>');
+  }
+}
+
+// ── modals ───────────────────────────────────────────────
+function openModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show')); });
+
+// ── boot ─────────────────────────────────────────────────
+if (state.token) startApp(); else $('auth-screen').style.display = 'flex';
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 from typing import List, Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import Integer, String, Numeric, ForeignKey, Date, Boolean
+from sqlalchemy import Integer, String, Numeric, ForeignKey, Date
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from extensions import db
@@ -37,6 +37,7 @@ class Product(db.Model):
         "Inventory",
         back_populates="product",
         uselist=False,
+        cascade="all, delete-orphan",
         passive_deletes=True
     )
 
