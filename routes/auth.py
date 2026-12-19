@@ -1,14 +1,24 @@
-from flask import Blueprint, request
-import logging
-from services.auth_services import register_user,login_user
+from flask import Blueprint
+
+from services.auth_services import login_user, register_user
+from validation import ValidationError, error, json_body
 
 auth_bp = Blueprint("auth", __name__)
 
+
 @auth_bp.route("/register", methods=["POST"])
 def register():
-    reg = register_user(request.get_json())
-    return reg if reg else logging.error("register error")
+    try:
+        data = json_body()
+    except ValidationError as e:
+        return error(e)
+    return register_user(data)
+
+
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    log = login_user(request.get_json())
-    return log if log else logging.error("register error")
+    try:
+        data = json_body()
+    except ValidationError as e:
+        return error(e)
+    return login_user(data)

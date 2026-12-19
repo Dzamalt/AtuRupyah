@@ -1,153 +1,88 @@
+"""Sales analytics used by the dashboard."""
+from datetime import date, timedelta
+
 import pandas as pd
-from sqlalchemy import func, or_
 
 from extensions import db
-from models import Sale, Product, User, Forecast, Inventory
+from models import Product, Sale
+
+SALES_COLUMNS = ["id", "date", "product_id", "quantity", "price", "product_name"]
 
 
-def return_bigger_value(value1, value2):
-    return value1 if value1 > value2 else value2
-
-def load_sales_df(user_id:int):
-    query = db.session.query(
-        Sale.id,
-        Sale.sale_date,
-        Sale.product_id,
-        Sale.quantity_sold,
-        Sale.price_at_sale,
-        Product.name.label("product_name"),
-    ).join(Product, Sale.product_id == Product.id).filter(Product.user_id == user_id)
-    result = query.all()
-
-    df = pd.DataFrame(result,columns=[
-        "id",
-        "date",
-        "product_id",
-        "quantity",
-        "price",
-        "product_name",
-    ])
-
+def load_sales_df(user_id: int) -> pd.DataFrame:
+    rows = db.session.execute(
+        db.select(
+            Sale.id,
+            Sale.sale_date,
+            Sale.product_id,
+            Sale.quantity_sold,
+            Sale.price_at_sale,
+            Product.name,
+        )
+        .join(Product, Sale.product_id == Product.id)
+        .where(Product.user_id == user_id)
+    ).all()
+    df = pd.DataFrame(rows, columns=SALES_COLUMNS)
+    if not df.empty:
+        df["date"] = pd.to_datetime(df["date"])
+        df["quantity"] = df["quantity"].astype(int)
+        df["price"] = df["price"].astype(float)
     return df
 
-def total_units_sold(df):
-    return int(df['quantity'].sum())
 
-def total_revenue(df):
-    return float((df["quantity"] * df["price"]).sum())
+def total_units_sold(df: pd.DataFrame) -> int:
+    return int(df["quantity"].sum()) if not df.empty else 0
 
-def top_products(df,limit=5):
-    return (
-        df.groupby('product_name')["quantity"].sum().sort_values(ascending=False).head(limit)
-    )
 
-def daily_sales(df):
+def total_revenue(df: pd.DataFrame) -> float:
+    return round(float((df["quantity"] * df["price"]).sum()), 2) if not df.empty else 0.0
 
-    df["date"] = pd.to_datetime(df["date"])
 
-    grouped = (
-        df.groupby(df["date"].dt.date)["quantity"]
-        .sum()
-        .sort_index()
-    )
+def top_products(df: pd.DataFrame, limit: int = 5) -> dict:
+    if df.empty:
+        return {}
+    series = df.groupby("product_name")["quantity"].sum().sort_values(ascending=False).head(limit)
+    return {name: int(qty) for name, qty in series.items()}
+
+
+def daily_sales(df: pd.DataFrame) -> dict:
+    if df.empty:
+        return {}
+    grouped = df.groupby(df["date"].dt.date)["quantity"].sum().sort_index()
+    return {str(d): int(q) for d, q in grouped.items()}
+
+
+def daily_revenue(df: pd.DataFrame) -> dict:
+    if df.empty:
+        return {}
+    revenue = (df["quantity"] * df["price"]).groupby(df["date"].dt.date).sum().sort_index()
+    return {str(d): round(float(v), 2) for d, v in revenue.items()}
+
+
+def period_summary(df: pd.DataFrame, days: int = 30, today: date | None = None) -> dict:
+    """Units and revenue in the last ``days`` days compared with the period before."""
+    today = today or date.today()
+    start = pd.Timestamp(today - timedelta(days=days - 1))
+    prev_start = start - pd.Timedelta(days=days)
+
+    def totals(frame):
+        return int(frame["quantity"].sum()), round(float((frame["quantity"] * frame["price"]).sum()), 2)
+
+    if df.empty:
+        units = revenue = prev_units = prev_revenue = 0
+    else:
+        current = df[df["date"] >= start]
+        previous = df[(df["date"] >= prev_start) & (df["date"] < start)]
+        units, revenue = totals(current)
+        prev_units, prev_revenue = totals(previous)
+
+    def change(now, before):
+        return None if not before else round((now - before) / before * 100, 1)
 
     return {
-        str(date): int(qty)
-        for date, qty in grouped.items()
+        "days": days,
+        "units": units,
+        "revenue": revenue,
+        "units_change_pct": change(units, prev_units),
+        "revenue_change_pct": change(revenue, prev_revenue),
     }
-
-def get_low_stock_products(user_id:int):
-    ranked_forecast = (db.session.query(
-        Forecast.product_id,
-        Forecast.predicted_quantity,
-        func.row_number()
-        .over(partition_by=Forecast.product_id,order_by=Forecast.id.desc()).label("rank")
-        )).subquery()
-    latest_forecast = (db.session.query(
-        ranked_forecast.c.product_id,
-        ranked_forecast.c.predicted_quantity
-        ).filter(ranked_forecast.c.rank == 1)).subquery()
-    check_low_stock_products = (db.session.query(Product.name)
-                                .filter(Product.user_id == user_id)
-                                .join(Inventory, Inventory.product_id == Product.id)
-                                .outerjoin(latest_forecast, latest_forecast.c.product_id == Product.id)
-                                .filter(or_(Inventory.quantity <= Inventory.reorder_level,
-                                            Inventory.quantity <= latest_forecast.c.predicted_quantity))
-                                .order_by(Product.id.desc()))
-    result = [name for (name,) in check_low_stock_products.all()]
-    return result
-
-def prepare_daily_sales(df, product_id):
-
-    product_df = df[df["product_id"] == product_id].copy()
-
-    if product_df.empty:
-        return None
-
-    product_df["date"] = pd.to_datetime(
-        product_df["date"],
-        errors="coerce"
-    )
-
-    product_df = product_df.dropna(subset=["date"])
-
-    if product_df.empty:
-        return None
-
-    product_df["date"] = product_df["date"].dt.normalize()
-
-    daily = (
-        product_df
-        .groupby("date")["quantity"]
-        .sum()
-        .sort_index()
-    )
-
-    if daily.empty:
-        return None
-
-    full_range = pd.date_range(
-        start=daily.index.min(),
-        end=daily.index.max(),
-        freq="D"
-    )
-
-    daily = daily.reindex(full_range, fill_value=0)
-
-    daily.index.name = "date"
-    daily.name = "quantity"
-
-    return daily.reset_index()
-
-def moving_average(window:int=7, product_id:int=None,user_id:int=None):
-
-    df = load_sales_df(user_id)
-    daily = prepare_daily_sales(df, product_id)
-
-    if daily is None or len(daily) < 5:
-        return None
-
-    daily = daily.sort_values("date")
-
-    daily["ma"] = (
-        daily["quantity"]
-        .rolling(window=window, min_periods=1)
-        .mean()
-    )
-
-    last_ma = daily["ma"].iloc[-1]
-
-    last_date = daily["date"].iloc[-1]
-
-    future_dates = pd.date_range(
-        start=last_date + pd.Timedelta(days=1),
-        periods=window,
-        freq="D"
-    )
-
-    forecast = pd.DataFrame({
-        "date": future_dates,
-        "predicted_quantity": [round(last_ma, 2)] * window
-    })
-
-    return forecast
