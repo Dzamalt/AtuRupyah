@@ -18,6 +18,15 @@ def _database_uri() -> str:
     return uri
 
 
+def _engine_options() -> dict:
+    options = {"pool_pre_ping": True}
+    if _database_uri().startswith("postgresql"):
+        # Give up after 10 seconds instead of hanging forever when the
+        # database can't be reached, so the logs show what went wrong.
+        options["connect_args"] = {"connect_timeout": 10}
+    return options
+
+
 def _secret(name: str) -> str:
     value = os.getenv(name)
     if value:
@@ -34,7 +43,7 @@ def load_config() -> dict:
         "SECRET_KEY": _secret("SECRET_KEY"),
         "JWT_SECRET_KEY": _secret("JWT_SECRET_KEY"),
         "SQLALCHEMY_DATABASE_URI": _database_uri(),
-        "SQLALCHEMY_ENGINE_OPTIONS": {"pool_pre_ping": True},
+        "SQLALCHEMY_ENGINE_OPTIONS": _engine_options(),
         "JWT_ACCESS_TOKEN_EXPIRES": timedelta(
             hours=int(os.getenv("JWT_EXPIRES_HOURS", "12"))
         ),
