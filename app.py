@@ -80,7 +80,15 @@ def create_app(test_config: dict | None = None) -> Flask:
     _register_error_handlers(app, jwt)
 
     with app.app_context():
-        db.create_all()
+        try:
+            db.create_all()
+        except Exception as exc:  # keep serving so /api/health can report it
+            app.logger.error(
+                "Could not connect to the database: %s\n"
+                "Check DB_URI. On IPv4-only hosts such as Render, use the "
+                "Supabase 'Session pooler' connection string, not the direct "
+                "db.<project>.supabase.co one.", exc
+            )
 
     return app
 
